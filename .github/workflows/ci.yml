@@ -13,19 +13,30 @@ permissions:
 
 jobs:
   go:
-    name: build · test · lint · gofmt
+    name: build · test · lint · gofmt · contract
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # buf breaking compares against the latest gen/go/v* tag.
+          fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.mod
+          cache-dependency-path: |
+            go.sum
+            gen/go/go.sum
+            tools/buf.sum
+            tools/protoc.sum
       - name: gofmt
         run: make fmt-check
-      - name: Lint
+      - name: Generated code is up to date
+        run: make check-generated
+      - name: Lint (buf lint, go vet)
         run: make lint
+      - name: Contract compatibility (buf breaking)
+        run: make proto-breaking
       - name: Build
         run: make build
       - name: Test
