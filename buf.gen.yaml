@@ -1,9 +1,11 @@
 version: v2
-clean: true
+# Output goes into the gen/go module (ADR-0014). `make generate` removes
+# gen/go/floatilla first; clean stays off so gen/go/go.mod and the
+# hand-written eventid package survive.
 plugins:
-  - local: protoc-gen-go
+  - local: [go, tool, -modfile=tools/protoc.mod, protoc-gen-go]
     out: gen/go
     opt: paths=source_relative
-  - local: protoc-gen-connect-go
+  - local: [go, tool, -modfile=tools/protoc.mod, protoc-gen-connect-go]
     out: gen/go
     opt: paths=source_relative
