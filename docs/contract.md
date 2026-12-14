@@ -51,7 +51,13 @@ the grammar, or repeats another type's subject.
 | `DLQ` | `dlq.<reason>` | `dlq.rules`, `dlq.loop` |
 
 - `<source>` is `github`, `plane`, `cli`, `schedule` or `floatilla` (events
-  floatilla raises itself, such as `work_item.stalled`).
+  floatilla raises itself, such as `work_item.stalled`). `Event.source` can
+  also be `agent`, for the events on `agent.<agent_kind>.<verb>`.
+- `src.floatilla.divergence.detected` is published with `env = PROD`, and
+  only by the calibrator service.
+- `<agent_kind>` is a subject token, so an agent kind must match
+  `^[a-z][a-z0-9-]*$` (for example `code-worker`, `ci-fixer`,
+  `story-readiness`). A test checks every kind in the fixtures.
 - Templates use `{agent_kind}` and `{source}` placeholders. An action outcome
   is published by the source that executed it: `src.{source}.action.completed`.
 - Lab and shadow traffic gets a `lab.` prefix, for example
@@ -97,9 +103,43 @@ id = lowercase hex of the first 16 bytes of SHA-256(input)   (32 characters)
 | Plane issue update | `plane` | `plane:<KEY>` | Plane `updated_at` | `issue.updated` |
 | CLI request | `cli` | `plane:<KEY>` or `github:<owner>/<repo>#<n>` | a request token from the gateway | `dispatch.requested` etc. |
 | Schedule tick | `schedule` | `schedule:<name>` | slot time | `tick.fired` |
-| Agent event | `agent` | `run:<run_id>` | checkpoint ID for progress, else empty | `<kind>.started` etc. |
+| Agent event | `agent` | `run:<run_id>` | progress: `checkpoint:<id>` if it carries a checkpoint, else `progress:<seq>` (the sidecar's counter); other verbs: empty | `<kind>.started` etc. |
 | Action | `actions` | the target entity | the daemon's idempotency key, or `<run_id>:<seq>` from a run | `github.enqueue_merge` etc. |
 | Run | `floatilla` | the correlation | the daemon's idempotency key | `run` |
+
+## Conventions
+
+- **Correlation.** A work item's `correlation_id` is `plane:<KEY>`, for
+  example `plane:FLOAT-31`, so the CLI can turn a ticket key into a
+  correlation without a lookup.
+- **Dispatch.** `CliDispatch.ticket` needs only `key` from the CLI; the
+  gateway fills in the rest before publishing. An empty `agent_kind` starts
+  the flow at story-readiness. `DispatchResponse.duplicate` says the same
+  dispatch was already accepted.
+- **Refiner replies.** An answer to a refiner round is matched by
+  `PlaneCommentCreated.reply_to_comment_id`. Where Plane doesn't thread the
+  reply, source-plane falls back to a hidden marker carrying the round's
+  `action_id`, which the round's comment and the gateway's answer both
+  include.
+- **Review verdict.** A review approves when no finding is `BLOCKER` or
+  `MAJOR`.
+- **Run heartbeat.** The sidecar writes a `RunHeartbeat` to the KV bucket
+  `runs` under the key `<run_id>` on each beat; core's watchdog reads it.
+- **Control keys.** Tokens in `control` keys are escaped so a repo name with
+  dots stays one token: `_` becomes `_5F`, then `.` becomes `_2E`. Nobody
+  parses keys: `ControlSetting.repo` and `agent_kind` carry the scope.
+- **Gateway errors.** Connect codes: `NotFound` for an unknown run, work
+  item, PR or round; `FailedPrecondition` for `StopRun` on a finished run or
+  `AnswerPrompt` on a round already answered; `InvalidArgument` for a
+  malformed request. A PR action not allowed from the PR's stage is not an
+  error: `PrActionResponse.refused_reason` says why, and `GetPrActions`
+  lists what is allowed before the user acts.
+- **Transcripts.** `GetTranscript` returns the entries so far for a run
+  still in progress, with `complete = false`.
+- **Watching.** `WatchEvents` resumes from an opaque cursor, never from a
+  time. `ListWorkItems` and `GetWorkItem` return a cursor too, for a
+  gap-free list-then-watch. Heartbeats advance the cursor when nothing
+  else is sent. `Event.raw` is stripped unless `include_raw` is set.
 
 ## Golden fixtures
 
@@ -111,7 +151,8 @@ strings, defaults omitted):
 - `events/agent_completed.<result_field>.json`: one per typed result;
 - `actions/<args_field>.json`: one `ActionRequest` per action;
 - `run/` and `control/`: `RunRequest`, `RunInit`, `RunManifest`,
-  `TranscriptEntry` (one per entry kind) and `ControlSetting`.
+  `RunHeartbeat`, `TranscriptEntry` (one per entry kind) and
+  `ControlSetting`.
 
 Tests check that each fixture round-trips through the generated Go types
 without change, and that no fixture goes unchecked. The fake sources replay
