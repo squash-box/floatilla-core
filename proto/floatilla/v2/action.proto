@@ -30,6 +30,10 @@ message ActionRequest {
   string traceparent = 8;
   google.protobuf.Timestamp requested_at = 9;
   Preconditions preconditions = 10;
+  // The revision input of action_id: the daemon's idempotency key for a
+  // rule, "<run_id>:<seq>" (the sidecar's counter) for a run, the gateway's
+  // request ID for a human.
+  string idempotency_key = 11;
 
   oneof args {
     GithubComment github_comment = 100;
@@ -47,18 +51,20 @@ message ActionRequest {
   }
 }
 
-// Who asked for the action. Exactly one of rule_id or run_id is set, and the
-// source checks the action against that requester's allow-list.
+// Who asked for the action. The source checks the action against that
+// requester's allow-list.
 message Requester {
-  // Set when a rule asked (daemon "do:" outcome).
-  string rule_id = 1;
+  oneof requester {
+    // A rule asked (daemon "do:" outcome). rule_version is set with it.
+    string rule_id = 1;
+    // An agent run asked (through its sidecar). agent_kind is set with it.
+    string run_id = 3;
+    // A human asked through the gateway (for example AnswerPrompt or a PR
+    // stage action). The action is recorded as an intervention.
+    string human_login = 5;
+  }
   string rule_version = 2;
-  // Set when an agent run asked (through its sidecar).
-  string run_id = 3;
   string agent_kind = 4;
-  // Set when a human asked through the gateway (for example AnswerPrompt or
-  // a PR stage action). The action is recorded as an intervention.
-  string human_login = 5;
 }
 
 // Conditions the source checks before executing. A failed precondition is
@@ -197,8 +203,9 @@ message PlaneRelate {
 
 // --- Results ---
 
-// The outcome of an ActionRequest, carried by action.completed and
-// action.failed events.
+// The outcome of an ActionRequest, published by the executing source:
+// ACTION_STATUS_COMPLETED on src.<source>.action.completed; FAILED, REFUSED
+// and PRECONDITION_FAILED on src.<source>.action.failed.
 message ActionResult {
   string action_id = 1;
   ActionStatus status = 2;

@@ -102,7 +102,8 @@ message WorkItem {
   string status_reason = 17;
   // When the item stalls if it stays in this stage; unset if no limit.
   google.protobuf.Timestamp stage_deadline = 18;
-  // W3C trace ID (32 hex) of the correlation's latest trace.
+  // W3C trace ID (32 hex) of the trace the item's latest event belongs to.
+  // A correlation can have several traces (one per root event).
   string trace_id = 19;
 }
 
@@ -207,9 +208,9 @@ message WatchEventsRequest {
   repeated string subjects = 1;
   // Only this work item.
   string correlation_id = 2;
-  // Deprecated: use after_cursor. Source time is not ordered, so resuming
-  // by it can miss events.
-  google.protobuf.Timestamp since = 3 [deprecated = true];
+  // Removed: resuming by source time can miss events. Use after_cursor.
+  reserved 3;
+  reserved "since";
   // Resume after this cursor (from a WatchEventsResponse, or from
   // ListWorkItems/GetWorkItem for a gap-free list-then-watch). Nothing at
   // or before it is sent again. Empty for live only.
@@ -249,8 +250,9 @@ message StopRunResponse {}
 
 message GetTranscriptRequest {
   string run_id = 1;
-  // Resume after this seq (for paging); -1 or unset for the start.
-  int64 after_seq = 2;
+  // Return entries with seq greater than this (for paging). Unset for the
+  // start (seq 0 onwards).
+  optional int64 after_seq = 2;
   int32 page_size = 3;
 }
 

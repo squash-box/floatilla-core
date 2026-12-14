@@ -154,6 +154,10 @@ type ActionRequest struct {
 	Traceparent   string                 `protobuf:"bytes,8,opt,name=traceparent,proto3" json:"traceparent,omitempty"`
 	RequestedAt   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
 	Preconditions *Preconditions         `protobuf:"bytes,10,opt,name=preconditions,proto3" json:"preconditions,omitempty"`
+	// The revision input of action_id: the daemon's idempotency key for a
+	// rule, "<run_id>:<seq>" (the sidecar's counter) for a run, the gateway's
+	// request ID for a human.
+	IdempotencyKey string `protobuf:"bytes,11,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Types that are valid to be assigned to Args:
 	//
 	//	*ActionRequest_GithubComment
@@ -271,6 +275,13 @@ func (x *ActionRequest) GetPreconditions() *Preconditions {
 		return x.Preconditions
 	}
 	return nil
+}
+
+func (x *ActionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 func (x *ActionRequest) GetArgs() isActionRequest_Args {
@@ -464,19 +475,18 @@ func (*ActionRequest_PlaneLink) isActionRequest_Args() {}
 
 func (*ActionRequest_PlaneRelate) isActionRequest_Args() {}
 
-// Who asked for the action. Exactly one of rule_id or run_id is set, and the
-// source checks the action against that requester's allow-list.
+// Who asked for the action. The source checks the action against that
+// requester's allow-list.
 type Requester struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Set when a rule asked (daemon "do:" outcome).
-	RuleId      string `protobuf:"bytes,1,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
-	RuleVersion string `protobuf:"bytes,2,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
-	// Set when an agent run asked (through its sidecar).
-	RunId     string `protobuf:"bytes,3,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	AgentKind string `protobuf:"bytes,4,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
-	// Set when a human asked through the gateway (for example AnswerPrompt or
-	// a PR stage action). The action is recorded as an intervention.
-	HumanLogin    string `protobuf:"bytes,5,opt,name=human_login,json=humanLogin,proto3" json:"human_login,omitempty"`
+	// Types that are valid to be assigned to Requester:
+	//
+	//	*Requester_RuleId
+	//	*Requester_RunId
+	//	*Requester_HumanLogin
+	Requester     isRequester_Requester `protobuf_oneof:"requester"`
+	RuleVersion   string                `protobuf:"bytes,2,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
+	AgentKind     string                `protobuf:"bytes,4,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -511,9 +521,36 @@ func (*Requester) Descriptor() ([]byte, []int) {
 	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *Requester) GetRequester() isRequester_Requester {
+	if x != nil {
+		return x.Requester
+	}
+	return nil
+}
+
 func (x *Requester) GetRuleId() string {
 	if x != nil {
-		return x.RuleId
+		if x, ok := x.Requester.(*Requester_RuleId); ok {
+			return x.RuleId
+		}
+	}
+	return ""
+}
+
+func (x *Requester) GetRunId() string {
+	if x != nil {
+		if x, ok := x.Requester.(*Requester_RunId); ok {
+			return x.RunId
+		}
+	}
+	return ""
+}
+
+func (x *Requester) GetHumanLogin() string {
+	if x != nil {
+		if x, ok := x.Requester.(*Requester_HumanLogin); ok {
+			return x.HumanLogin
+		}
 	}
 	return ""
 }
@@ -525,13 +562,6 @@ func (x *Requester) GetRuleVersion() string {
 	return ""
 }
 
-func (x *Requester) GetRunId() string {
-	if x != nil {
-		return x.RunId
-	}
-	return ""
-}
-
 func (x *Requester) GetAgentKind() string {
 	if x != nil {
 		return x.AgentKind
@@ -539,12 +569,31 @@ func (x *Requester) GetAgentKind() string {
 	return ""
 }
 
-func (x *Requester) GetHumanLogin() string {
-	if x != nil {
-		return x.HumanLogin
-	}
-	return ""
+type isRequester_Requester interface {
+	isRequester_Requester()
 }
+
+type Requester_RuleId struct {
+	// A rule asked (daemon "do:" outcome). rule_version is set with it.
+	RuleId string `protobuf:"bytes,1,opt,name=rule_id,json=ruleId,proto3,oneof"`
+}
+
+type Requester_RunId struct {
+	// An agent run asked (through its sidecar). agent_kind is set with it.
+	RunId string `protobuf:"bytes,3,opt,name=run_id,json=runId,proto3,oneof"`
+}
+
+type Requester_HumanLogin struct {
+	// A human asked through the gateway (for example AnswerPrompt or a PR
+	// stage action). The action is recorded as an intervention.
+	HumanLogin string `protobuf:"bytes,5,opt,name=human_login,json=humanLogin,proto3,oneof"`
+}
+
+func (*Requester_RuleId) isRequester_Requester() {}
+
+func (*Requester_RunId) isRequester_Requester() {}
+
+func (*Requester_HumanLogin) isRequester_Requester() {}
 
 // Conditions the source checks before executing. A failed precondition is
 // an ActionResult with status ACTION_STATUS_PRECONDITION_FAILED.
@@ -1441,8 +1490,9 @@ func (x *PlaneRelate) GetRelation() string {
 	return ""
 }
 
-// The outcome of an ActionRequest, carried by action.completed and
-// action.failed events.
+// The outcome of an ActionRequest, published by the executing source:
+// ACTION_STATUS_COMPLETED on src.<source>.action.completed; FAILED, REFUSED
+// and PRECONDITION_FAILED on src.<source>.action.failed.
 type ActionResult struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ActionId string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
@@ -1740,8 +1790,7 @@ var File_floatilla_v2_action_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\n" +
-	"\x19floatilla/v2/action.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\n" +
-	"\n" +
+	"\x19floatilla/v2/action.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9d\v\n" +
 	"\rActionRequest\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x125\n" +
 	"\trequester\x18\x02 \x01(\v2\x17.floatilla.v2.RequesterR\trequester\x12%\n" +
@@ -1755,7 +1804,8 @@ const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\vtraceparent\x18\b \x01(\tR\vtraceparent\x12=\n" +
 	"\frequested_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vrequestedAt\x12A\n" +
 	"\rpreconditions\x18\n" +
-	" \x01(\v2\x1b.floatilla.v2.PreconditionsR\rpreconditions\x12D\n" +
+	" \x01(\v2\x1b.floatilla.v2.PreconditionsR\rpreconditions\x12'\n" +
+	"\x0fidempotency_key\x18\v \x01(\tR\x0eidempotencyKey\x12D\n" +
 	"\x0egithub_comment\x18d \x01(\v2\x1b.floatilla.v2.GithubCommentH\x00R\rgithubComment\x12A\n" +
 	"\rgithub_review\x18e \x01(\v2\x1a.floatilla.v2.GithubReviewH\x00R\fgithubReview\x12^\n" +
 	"\x18github_open_pull_request\x18f \x01(\v2#.floatilla.v2.GithubOpenPullRequestH\x00R\x15githubOpenPullRequest\x12d\n" +
@@ -1769,15 +1819,16 @@ const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\n" +
 	"plane_link\x18{ \x01(\v2\x17.floatilla.v2.PlaneLinkH\x00R\tplaneLink\x12>\n" +
 	"\fplane_relate\x18| \x01(\v2\x19.floatilla.v2.PlaneRelateH\x00R\vplaneRelateB\x06\n" +
-	"\x04args\"\x9e\x01\n" +
-	"\tRequester\x12\x17\n" +
-	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x12!\n" +
-	"\frule_version\x18\x02 \x01(\tR\vruleVersion\x12\x15\n" +
-	"\x06run_id\x18\x03 \x01(\tR\x05runId\x12\x1d\n" +
+	"\x04args\"\xb1\x01\n" +
+	"\tRequester\x12\x19\n" +
+	"\arule_id\x18\x01 \x01(\tH\x00R\x06ruleId\x12\x17\n" +
+	"\x06run_id\x18\x03 \x01(\tH\x00R\x05runId\x12!\n" +
+	"\vhuman_login\x18\x05 \x01(\tH\x00R\n" +
+	"humanLogin\x12!\n" +
+	"\frule_version\x18\x02 \x01(\tR\vruleVersion\x12\x1d\n" +
 	"\n" +
-	"agent_kind\x18\x04 \x01(\tR\tagentKind\x12\x1f\n" +
-	"\vhuman_login\x18\x05 \x01(\tR\n" +
-	"humanLogin\";\n" +
+	"agent_kind\x18\x04 \x01(\tR\tagentKindB\v\n" +
+	"\trequester\";\n" +
 	"\rPreconditions\x12*\n" +
 	"\x11expected_head_sha\x18\x01 \x01(\tR\x0fexpectedHeadSha\"\x80\x01\n" +
 	"\rGithubComment\x12?\n" +
@@ -1989,6 +2040,11 @@ func file_floatilla_v2_action_proto_init() {
 		(*ActionRequest_PlaneCreateSubissue)(nil),
 		(*ActionRequest_PlaneLink)(nil),
 		(*ActionRequest_PlaneRelate)(nil),
+	}
+	file_floatilla_v2_action_proto_msgTypes[1].OneofWrappers = []any{
+		(*Requester_RuleId)(nil),
+		(*Requester_RunId)(nil),
+		(*Requester_HumanLogin)(nil),
 	}
 	file_floatilla_v2_action_proto_msgTypes[7].OneofWrappers = []any{}
 	file_floatilla_v2_action_proto_msgTypes[16].OneofWrappers = []any{

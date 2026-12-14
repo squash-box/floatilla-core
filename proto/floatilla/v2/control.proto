@@ -12,6 +12,7 @@ option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;fl
 //   repo.<owner>.<name>.merge       -> merge
 //   repo.<owner>.<name>.max_merges_per_hour -> max_merges_per_hour
 //   agent.<kind>.pause              -> pause
+// Owner and repo names are lowercased (GitHub treats them case-insensitively).
 // Key tokens are escaped so a repo name with dots (x.github.io) stays one
 // token: "_" becomes "_5F" and "." becomes "_2E" (hex of the byte), in that
 // order. Nobody parses keys: read repo and agent_kind from the value.
@@ -25,8 +26,8 @@ message ControlSetting {
     MergeMode merge = 3;
     int32 max_merges_per_hour = 4;
   }
-  // The scope, unescaped. repo ("owner/name") for repo.* keys, agent_kind
-  // for agent.* keys; both empty for global keys.
+  // The scope, unescaped. repo ("owner/name", lowercase) for repo.* keys,
+  // agent_kind for agent.* keys; both empty for global keys.
   string repo = 5;
   string agent_kind = 6;
   // Who set it: a login, or "floatilla" for an automatic trip.

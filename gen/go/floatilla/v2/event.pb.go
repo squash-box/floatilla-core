@@ -9,6 +9,7 @@ package floatillav2
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -475,12 +476,13 @@ type Event struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// github | plane | cli | schedule | floatilla | agent
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
-	// The payload's type, which is the bus subject without its stream prefix
-	// and placeholders filled, for example "pull_request.opened" or
-	// "reviewer.completed".
+	// The payload's bus subject with placeholders filled and its prefix
+	// dropped: "src.<source>." on SRC ("pull_request.opened",
+	// "action.completed"), "agent." on AGENT ("reviewer.completed").
 	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	// Stable entity reference: "github:owner/repo#42", "plane:FLOAT-31",
-	// "run:<run_id>".
+	// The entity the event is about, in one of the forms in docs/contract.md
+	// ("github:owner/repo#42", "plane:FLOAT-31", "run:<run_id>", ...). Also
+	// the entity input of the event ID.
 	Subject string `protobuf:"bytes,4,opt,name=subject,proto3" json:"subject,omitempty"`
 	// The work item thread. Defaults to subject for source events with no link.
 	CorrelationId string `protobuf:"bytes,5,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
@@ -493,7 +495,10 @@ type Event struct {
 	Env Env    `protobuf:"varint,10,opt,name=env,proto3,enum=floatilla.v2.Env" json:"env,omitempty"`
 	// The deployment that owns and emitted the event.
 	Deployment string `protobuf:"bytes,11,opt,name=deployment,proto3" json:"deployment,omitempty"`
-	// W3C trace context. correlation_id is the trace; causation_id the parent span.
+	// W3C trace context. Each root event (hop 0, no causation) starts a new
+	// trace, and every event, action and run it causes carries that trace,
+	// with the causing step as parent span. A correlation can therefore hold
+	// several traces.
 	Traceparent string `protobuf:"bytes,12,opt,name=traceparent,proto3" json:"traceparent,omitempty"`
 	// The rule that caused this event, if any.
 	RuleId string `protobuf:"bytes,13,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
@@ -1541,8 +1546,11 @@ type GithubMergeQueueEntry struct {
 	PullRequest *PullRequestRef        `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3" json:"pull_request,omitempty"`
 	State       MergeQueueState        `protobuf:"varint,2,opt,name=state,proto3,enum=floatilla.v2.MergeQueueState" json:"state,omitempty"`
 	// Why it left the queue, when it did (for example "checks failed").
-	Reason        string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	HeadSha       string `protobuf:"bytes,4,opt,name=head_sha,json=headSha,proto3" json:"head_sha,omitempty"`
+	Reason  string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	HeadSha string `protobuf:"bytes,4,opt,name=head_sha,json=headSha,proto3" json:"head_sha,omitempty"`
+	// When this queue entry was created. A re-enqueue is a new entry with a
+	// new time, so it distinguishes entries on the same head SHA.
+	EnqueuedAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=enqueued_at,json=enqueuedAt,proto3" json:"enqueued_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1603,6 +1611,13 @@ func (x *GithubMergeQueueEntry) GetHeadSha() string {
 		return x.HeadSha
 	}
 	return ""
+}
+
+func (x *GithubMergeQueueEntry) GetEnqueuedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EnqueuedAt
+	}
+	return nil
 }
 
 // The smoke repo's scheduled workflow asked for a smoke run. Emitted only
@@ -1864,7 +1879,11 @@ type CliDispatch struct {
 	Notes string `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
 	// Agent kind to start with; empty for the start of the flow
 	// (story-readiness).
-	AgentKind     string `protobuf:"bytes,6,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
+	AgentKind string `protobuf:"bytes,6,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
+	// Idempotency token chosen by the CLI (a UUID), reused on retry: the same
+	// token gives the same event ID, so a retry is a duplicate. Part of the
+	// event ID.
+	RequestId     string `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1941,6 +1960,13 @@ func (x *CliDispatch) GetAgentKind() string {
 	return ""
 }
 
+func (x *CliDispatch) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 type CliHandoff struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Ticket *TicketRef             `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
@@ -1952,8 +1978,10 @@ type CliHandoff struct {
 	Checkpoint *Checkpoint `protobuf:"bytes,5,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
 	// Agent kind to continue with; empty for code-worker.
 	TargetAgentKind string `protobuf:"bytes,6,opt,name=target_agent_kind,json=targetAgentKind,proto3" json:"target_agent_kind,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// As CliDispatch.request_id.
+	RequestId     string `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CliHandoff) Reset() {
@@ -2028,6 +2056,13 @@ func (x *CliHandoff) GetTargetAgentKind() string {
 	return ""
 }
 
+func (x *CliHandoff) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 // A PR stage action from the TUI. Every one is recorded as an intervention.
 type CliPrAction struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -2037,7 +2072,9 @@ type CliPrAction struct {
 	Ticket     *TicketRef `protobuf:"bytes,3,opt,name=ticket,proto3" json:"ticket,omitempty"`
 	EntryStage Stage      `protobuf:"varint,4,opt,name=entry_stage,json=entryStage,proto3,enum=floatilla.v2.Stage" json:"entry_stage,omitempty"`
 	// For REQUEST_AMENDMENTS: extra notes for the amender.
-	Notes         string `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	Notes string `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	// As CliDispatch.request_id.
+	RequestId     string `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2107,6 +2144,13 @@ func (x *CliPrAction) GetNotes() string {
 	return ""
 }
 
+func (x *CliPrAction) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 type ScheduleTick struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Configured schedule name, for example "nightly".
@@ -2166,8 +2210,8 @@ type WorkItemStalled struct {
 	Stage  Stage                  `protobuf:"varint,1,opt,name=stage,proto3,enum=floatilla.v2.Stage" json:"stage,omitempty"`
 	Reason StallReason            `protobuf:"varint,2,opt,name=reason,proto3,enum=floatilla.v2.StallReason" json:"reason,omitempty"`
 	Since  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
-	// The configured limit that was exceeded, in seconds (0 for CAP_REACHED).
-	LimitSeconds  int64 `protobuf:"varint,4,opt,name=limit_seconds,json=limitSeconds,proto3" json:"limit_seconds,omitempty"`
+	// The configured limit that was exceeded (unset for CAP_REACHED).
+	Limit         *durationpb.Duration `protobuf:"bytes,4,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2223,11 +2267,11 @@ func (x *WorkItemStalled) GetSince() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *WorkItemStalled) GetLimitSeconds() int64 {
+func (x *WorkItemStalled) GetLimit() *durationpb.Duration {
 	if x != nil {
-		return x.LimitSeconds
+		return x.Limit
 	}
-	return 0
+	return nil
 }
 
 // Live behaviour of an agent kind has drifted from its baseline.
@@ -2383,7 +2427,10 @@ type AgentProgress struct {
 	AgentKind string                 `protobuf:"bytes,2,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
 	Message   string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	// Optional checkpoint reached.
-	Checkpoint    *Checkpoint `protobuf:"bytes,4,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
+	Checkpoint *Checkpoint `protobuf:"bytes,4,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
+	// The sidecar's progress counter for the run: 1, 2, ... Part of the
+	// event ID when there is no checkpoint.
+	Seq           int64 `protobuf:"varint,5,opt,name=seq,proto3" json:"seq,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2444,6 +2491,13 @@ func (x *AgentProgress) GetCheckpoint() *Checkpoint {
 		return x.Checkpoint
 	}
 	return nil
+}
+
+func (x *AgentProgress) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
 }
 
 type AgentCompleted struct {
@@ -2708,7 +2762,7 @@ var File_floatilla_v2_event_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\n" +
-	"\x18floatilla/v2/event.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/action.proto\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x19floatilla/v2/result.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcd\x12\n" +
+	"\x18floatilla/v2/event.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/action.proto\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x19floatilla/v2/result.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcd\x12\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x12\n" +
@@ -2800,12 +2854,14 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"conclusion\x12\x10\n" +
 	"\x03app\x18\x06 \x01(\tR\x03app\x12A\n" +
 	"\rpull_requests\x18\a \x03(\v2\x1c.floatilla.v2.PullRequestRefR\fpullRequests\x125\n" +
-	"\x17failed_workflow_run_ids\x18\b \x03(\x03R\x14failedWorkflowRunIds:$\xca\xf3\x18 src.github.check_suite.completed\"\xea\x01\n" +
+	"\x17failed_workflow_run_ids\x18\b \x03(\x03R\x14failedWorkflowRunIds:$\xca\xf3\x18 src.github.check_suite.completed\"\xa7\x02\n" +
 	"\x15GithubMergeQueueEntry\x12?\n" +
 	"\fpull_request\x18\x01 \x01(\v2\x1c.floatilla.v2.PullRequestRefR\vpullRequest\x123\n" +
 	"\x05state\x18\x02 \x01(\x0e2\x1d.floatilla.v2.MergeQueueStateR\x05state\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x19\n" +
-	"\bhead_sha\x18\x04 \x01(\tR\aheadSha:(\xca\xf3\x18$src.github.merge_queue_entry.updated\"\xa0\x01\n" +
+	"\bhead_sha\x18\x04 \x01(\tR\aheadSha\x12;\n" +
+	"\venqueued_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"enqueuedAt:(\xca\xf3\x18$src.github.merge_queue_entry.updated\"\xa0\x01\n" +
 	"\x14GithubSmokeRequested\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x1a\n" +
 	"\bworkflow\x18\x02 \x01(\tR\bworkflow\x12&\n" +
@@ -2826,7 +2882,7 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"from_state\x18\x04 \x01(\tR\tfromState\x12\x19\n" +
 	"\bto_state\x18\x05 \x01(\tR\atoState\x12\x14\n" +
 	"\x05title\x18\x06 \x01(\tR\x05title\x12\x16\n" +
-	"\x06labels\x18\a \x03(\tR\x06labels:\x1b\xca\xf3\x18\x17src.plane.issue.updated\"\xe0\x01\n" +
+	"\x06labels\x18\a \x03(\tR\x06labels:\x1b\xca\xf3\x18\x17src.plane.issue.updated\"\xff\x01\n" +
 	"\vCliDispatch\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x12\n" +
 	"\x04repo\x18\x02 \x01(\tR\x04repo\x12\x1f\n" +
@@ -2835,7 +2891,9 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\x06branch\x18\x04 \x01(\tR\x06branch\x12\x14\n" +
 	"\x05notes\x18\x05 \x01(\tR\x05notes\x12\x1d\n" +
 	"\n" +
-	"agent_kind\x18\x06 \x01(\tR\tagentKind:\x1e\xca\xf3\x18\x1asrc.cli.dispatch.requested\"\x82\x02\n" +
+	"agent_kind\x18\x06 \x01(\tR\tagentKind\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tR\trequestId:\x1e\xca\xf3\x18\x1asrc.cli.dispatch.requested\"\xa1\x02\n" +
 	"\n" +
 	"CliHandoff\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x12\n" +
@@ -2845,22 +2903,26 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\n" +
 	"checkpoint\x18\x05 \x01(\v2\x18.floatilla.v2.CheckpointR\n" +
 	"checkpoint\x12*\n" +
-	"\x11target_agent_kind\x18\x06 \x01(\tR\x0ftargetAgentKind:\x1d\xca\xf3\x18\x19src.cli.handoff.requested\"\xa0\x02\n" +
+	"\x11target_agent_kind\x18\x06 \x01(\tR\x0ftargetAgentKind\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tR\trequestId:\x1d\xca\xf3\x18\x19src.cli.handoff.requested\"\xbf\x02\n" +
 	"\vCliPrAction\x12?\n" +
 	"\fpull_request\x18\x01 \x01(\v2\x1c.floatilla.v2.PullRequestRefR\vpullRequest\x122\n" +
 	"\x06action\x18\x02 \x01(\x0e2\x1a.floatilla.v2.PrActionKindR\x06action\x12/\n" +
 	"\x06ticket\x18\x03 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x124\n" +
 	"\ventry_stage\x18\x04 \x01(\x0e2\x13.floatilla.v2.StageR\n" +
 	"entryStage\x12\x14\n" +
-	"\x05notes\x18\x05 \x01(\tR\x05notes:\x1f\xca\xf3\x18\x1bsrc.cli.pr_action.requested\"w\n" +
+	"\x05notes\x18\x05 \x01(\tR\x05notes\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x06 \x01(\tR\trequestId:\x1f\xca\xf3\x18\x1bsrc.cli.pr_action.requested\"w\n" +
 	"\fScheduleTick\x12\x1a\n" +
 	"\bschedule\x18\x01 \x01(\tR\bschedule\x12.\n" +
-	"\x04slot\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04slot:\x1b\xca\xf3\x18\x17src.schedule.tick.fired\"\xeb\x01\n" +
+	"\x04slot\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04slot:\x1b\xca\xf3\x18\x17src.schedule.tick.fired\"\xf7\x01\n" +
 	"\x0fWorkItemStalled\x12)\n" +
 	"\x05stage\x18\x01 \x01(\x0e2\x13.floatilla.v2.StageR\x05stage\x121\n" +
 	"\x06reason\x18\x02 \x01(\x0e2\x19.floatilla.v2.StallReasonR\x06reason\x120\n" +
-	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12#\n" +
-	"\rlimit_seconds\x18\x04 \x01(\x03R\flimitSeconds:#\xca\xf3\x18\x1fsrc.floatilla.work_item.stalled\"\xee\x01\n" +
+	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12/\n" +
+	"\x05limit\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x05limit:#\xca\xf3\x18\x1fsrc.floatilla.work_item.stalled\"\xee\x01\n" +
 	"\x12DivergenceDetected\x12\x1d\n" +
 	"\n" +
 	"agent_kind\x18\x01 \x01(\tR\tagentKind\x12#\n" +
@@ -2874,7 +2936,7 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
 	"agent_kind\x18\x02 \x01(\tR\tagentKind\x12!\n" +
-	"\fimage_digest\x18\x03 \x01(\tR\vimageDigest:\x1e\xca\xf3\x18\x1aagent.{agent_kind}.started\"\xba\x01\n" +
+	"\fimage_digest\x18\x03 \x01(\tR\vimageDigest:\x1e\xca\xf3\x18\x1aagent.{agent_kind}.started\"\xcc\x01\n" +
 	"\rAgentProgress\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
@@ -2882,7 +2944,8 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x128\n" +
 	"\n" +
 	"checkpoint\x18\x04 \x01(\v2\x18.floatilla.v2.CheckpointR\n" +
-	"checkpoint:\x1f\xca\xf3\x18\x1bagent.{agent_kind}.progress\"\x83\x02\n" +
+	"checkpoint\x12\x10\n" +
+	"\x03seq\x18\x05 \x01(\x03R\x03seq:\x1f\xca\xf3\x18\x1bagent.{agent_kind}.progress\"\x83\x02\n" +
 	"\x0eAgentCompleted\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
@@ -3017,9 +3080,10 @@ var file_floatilla_v2_event_proto_goTypes = []any{
 	(CheckConclusion)(0),                    // 35: floatilla.v2.CheckConclusion
 	(*TicketRef)(nil),                       // 36: floatilla.v2.TicketRef
 	(*Checkpoint)(nil),                      // 37: floatilla.v2.Checkpoint
-	(*AgentResult)(nil),                     // 38: floatilla.v2.AgentResult
-	(*Usage)(nil),                           // 39: floatilla.v2.Usage
-	(*ActionResult)(nil),                    // 40: floatilla.v2.ActionResult
+	(*durationpb.Duration)(nil),             // 38: google.protobuf.Duration
+	(*AgentResult)(nil),                     // 39: floatilla.v2.AgentResult
+	(*Usage)(nil),                           // 40: floatilla.v2.Usage
+	(*ActionResult)(nil),                    // 41: floatilla.v2.ActionResult
 }
 var file_floatilla_v2_event_proto_depIdxs = []int32{
 	31, // 0: floatilla.v2.Event.actor:type_name -> floatilla.v2.Actor
@@ -3059,31 +3123,33 @@ var file_floatilla_v2_event_proto_depIdxs = []int32{
 	34, // 34: floatilla.v2.GithubCheckSuiteCompleted.pull_requests:type_name -> floatilla.v2.PullRequestRef
 	34, // 35: floatilla.v2.GithubMergeQueueEntry.pull_request:type_name -> floatilla.v2.PullRequestRef
 	2,  // 36: floatilla.v2.GithubMergeQueueEntry.state:type_name -> floatilla.v2.MergeQueueState
-	36, // 37: floatilla.v2.PlaneCommentCreated.ticket:type_name -> floatilla.v2.TicketRef
-	36, // 38: floatilla.v2.PlaneIssueUpdated.ticket:type_name -> floatilla.v2.TicketRef
-	36, // 39: floatilla.v2.CliDispatch.ticket:type_name -> floatilla.v2.TicketRef
-	36, // 40: floatilla.v2.CliHandoff.ticket:type_name -> floatilla.v2.TicketRef
-	37, // 41: floatilla.v2.CliHandoff.checkpoint:type_name -> floatilla.v2.Checkpoint
-	34, // 42: floatilla.v2.CliPrAction.pull_request:type_name -> floatilla.v2.PullRequestRef
-	3,  // 43: floatilla.v2.CliPrAction.action:type_name -> floatilla.v2.PrActionKind
-	36, // 44: floatilla.v2.CliPrAction.ticket:type_name -> floatilla.v2.TicketRef
-	4,  // 45: floatilla.v2.CliPrAction.entry_stage:type_name -> floatilla.v2.Stage
-	32, // 46: floatilla.v2.ScheduleTick.slot:type_name -> google.protobuf.Timestamp
-	4,  // 47: floatilla.v2.WorkItemStalled.stage:type_name -> floatilla.v2.Stage
-	5,  // 48: floatilla.v2.WorkItemStalled.reason:type_name -> floatilla.v2.StallReason
-	32, // 49: floatilla.v2.WorkItemStalled.since:type_name -> google.protobuf.Timestamp
-	37, // 50: floatilla.v2.AgentProgress.checkpoint:type_name -> floatilla.v2.Checkpoint
-	38, // 51: floatilla.v2.AgentCompleted.result:type_name -> floatilla.v2.AgentResult
-	39, // 52: floatilla.v2.AgentCompleted.usage:type_name -> floatilla.v2.Usage
-	6,  // 53: floatilla.v2.AgentFailed.reason:type_name -> floatilla.v2.FailureReason
-	39, // 54: floatilla.v2.AgentFailed.usage:type_name -> floatilla.v2.Usage
-	40, // 55: floatilla.v2.ActionCompleted.result:type_name -> floatilla.v2.ActionResult
-	40, // 56: floatilla.v2.ActionFailed.result:type_name -> floatilla.v2.ActionResult
-	57, // [57:57] is the sub-list for method output_type
-	57, // [57:57] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	32, // 37: floatilla.v2.GithubMergeQueueEntry.enqueued_at:type_name -> google.protobuf.Timestamp
+	36, // 38: floatilla.v2.PlaneCommentCreated.ticket:type_name -> floatilla.v2.TicketRef
+	36, // 39: floatilla.v2.PlaneIssueUpdated.ticket:type_name -> floatilla.v2.TicketRef
+	36, // 40: floatilla.v2.CliDispatch.ticket:type_name -> floatilla.v2.TicketRef
+	36, // 41: floatilla.v2.CliHandoff.ticket:type_name -> floatilla.v2.TicketRef
+	37, // 42: floatilla.v2.CliHandoff.checkpoint:type_name -> floatilla.v2.Checkpoint
+	34, // 43: floatilla.v2.CliPrAction.pull_request:type_name -> floatilla.v2.PullRequestRef
+	3,  // 44: floatilla.v2.CliPrAction.action:type_name -> floatilla.v2.PrActionKind
+	36, // 45: floatilla.v2.CliPrAction.ticket:type_name -> floatilla.v2.TicketRef
+	4,  // 46: floatilla.v2.CliPrAction.entry_stage:type_name -> floatilla.v2.Stage
+	32, // 47: floatilla.v2.ScheduleTick.slot:type_name -> google.protobuf.Timestamp
+	4,  // 48: floatilla.v2.WorkItemStalled.stage:type_name -> floatilla.v2.Stage
+	5,  // 49: floatilla.v2.WorkItemStalled.reason:type_name -> floatilla.v2.StallReason
+	32, // 50: floatilla.v2.WorkItemStalled.since:type_name -> google.protobuf.Timestamp
+	38, // 51: floatilla.v2.WorkItemStalled.limit:type_name -> google.protobuf.Duration
+	37, // 52: floatilla.v2.AgentProgress.checkpoint:type_name -> floatilla.v2.Checkpoint
+	39, // 53: floatilla.v2.AgentCompleted.result:type_name -> floatilla.v2.AgentResult
+	40, // 54: floatilla.v2.AgentCompleted.usage:type_name -> floatilla.v2.Usage
+	6,  // 55: floatilla.v2.AgentFailed.reason:type_name -> floatilla.v2.FailureReason
+	40, // 56: floatilla.v2.AgentFailed.usage:type_name -> floatilla.v2.Usage
+	41, // 57: floatilla.v2.ActionCompleted.result:type_name -> floatilla.v2.ActionResult
+	41, // 58: floatilla.v2.ActionFailed.result:type_name -> floatilla.v2.ActionResult
+	59, // [59:59] is the sub-list for method output_type
+	59, // [59:59] is the sub-list for method input_type
+	59, // [59:59] is the sub-list for extension type_name
+	59, // [59:59] is the sub-list for extension extendee
+	0,  // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_event_proto_init() }

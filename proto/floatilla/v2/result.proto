@@ -22,9 +22,8 @@ message AgentResult {
 // story-readiness: is the ticket ready against the definition of ready?
 message ReadinessResult {
   ReadinessVerdict verdict = 1;
-  // Deprecated: use failed, which carries a reason per criterion. Writers
-  // fill both until consumers move over.
-  repeated string failed_criteria = 2 [deprecated = true];
+  reserved 2;
+  reserved "failed_criteria";
   // Short explanation for the human.
   string notes = 3;
   // The definition-of-ready criteria the ticket failed, each with a reason.

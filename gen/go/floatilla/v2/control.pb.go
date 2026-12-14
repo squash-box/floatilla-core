@@ -81,6 +81,7 @@ func (MergeMode) EnumDescriptor() ([]byte, []int) {
 //	repo.<owner>.<name>.max_merges_per_hour -> max_merges_per_hour
 //	agent.<kind>.pause              -> pause
 //
+// Owner and repo names are lowercased (GitHub treats them case-insensitively).
 // Key tokens are escaped so a repo name with dots (x.github.io) stays one
 // token: "_" becomes "_5F" and "." becomes "_2E" (hex of the byte), in that
 // order. Nobody parses keys: read repo and agent_kind from the value.
@@ -96,8 +97,8 @@ type ControlSetting struct {
 	//	*ControlSetting_Merge
 	//	*ControlSetting_MaxMergesPerHour
 	Value isControlSetting_Value `protobuf_oneof:"value"`
-	// The scope, unescaped. repo ("owner/name") for repo.* keys, agent_kind
-	// for agent.* keys; both empty for global keys.
+	// The scope, unescaped. repo ("owner/name", lowercase) for repo.* keys,
+	// agent_kind for agent.* keys; both empty for global keys.
 	Repo      string `protobuf:"bytes,5,opt,name=repo,proto3" json:"repo,omitempty"`
 	AgentKind string `protobuf:"bytes,6,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
 	// Who set it: a login, or "floatilla" for an automatic trip.

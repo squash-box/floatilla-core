@@ -379,11 +379,6 @@ func (*AgentResult_CiFixer) isAgentResult_Result() {}
 type ReadinessResult struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Verdict ReadinessVerdict       `protobuf:"varint,1,opt,name=verdict,proto3,enum=floatilla.v2.ReadinessVerdict" json:"verdict,omitempty"`
-	// Deprecated: use failed, which carries a reason per criterion. Writers
-	// fill both until consumers move over.
-	//
-	// Deprecated: Marked as deprecated in floatilla/v2/result.proto.
-	FailedCriteria []string `protobuf:"bytes,2,rep,name=failed_criteria,json=failedCriteria,proto3" json:"failed_criteria,omitempty"`
 	// Short explanation for the human.
 	Notes string `protobuf:"bytes,3,opt,name=notes,proto3" json:"notes,omitempty"`
 	// The definition-of-ready criteria the ticket failed, each with a reason.
@@ -428,14 +423,6 @@ func (x *ReadinessResult) GetVerdict() ReadinessVerdict {
 		return x.Verdict
 	}
 	return ReadinessVerdict_READINESS_VERDICT_UNSPECIFIED
-}
-
-// Deprecated: Marked as deprecated in floatilla/v2/result.proto.
-func (x *ReadinessResult) GetFailedCriteria() []string {
-	if x != nil {
-		return x.FailedCriteria
-	}
-	return nil
 }
 
 func (x *ReadinessResult) GetNotes() string {
@@ -1391,12 +1378,11 @@ const file_floatilla_v2_result_proto_rawDesc = "" +
 	"\breviewer\x18\x04 \x01(\v2\x1c.floatilla.v2.ReviewerResultH\x00R\breviewer\x127\n" +
 	"\aamender\x18\x05 \x01(\v2\x1b.floatilla.v2.AmenderResultH\x00R\aamender\x128\n" +
 	"\bci_fixer\x18\x06 \x01(\v2\x1b.floatilla.v2.CiFixerResultH\x00R\aciFixerB\b\n" +
-	"\x06result\"\xc5\x01\n" +
+	"\x06result\"\xaf\x01\n" +
 	"\x0fReadinessResult\x128\n" +
-	"\averdict\x18\x01 \x01(\x0e2\x1e.floatilla.v2.ReadinessVerdictR\averdict\x12+\n" +
-	"\x0ffailed_criteria\x18\x02 \x03(\tB\x02\x18\x01R\x0efailedCriteria\x12\x14\n" +
+	"\averdict\x18\x01 \x01(\x0e2\x1e.floatilla.v2.ReadinessVerdictR\averdict\x12\x14\n" +
 	"\x05notes\x18\x03 \x01(\tR\x05notes\x125\n" +
-	"\x06failed\x18\x04 \x03(\v2\x1d.floatilla.v2.FailedCriterionR\x06failed\"9\n" +
+	"\x06failed\x18\x04 \x03(\v2\x1d.floatilla.v2.FailedCriterionR\x06failedJ\x04\b\x02\x10\x03R\x0ffailed_criteria\"9\n" +
 	"\x0fFailedCriterion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x8b\x01\n" +

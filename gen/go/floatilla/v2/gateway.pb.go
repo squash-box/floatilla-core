@@ -330,7 +330,8 @@ type WorkItem struct {
 	StatusReason string `protobuf:"bytes,17,opt,name=status_reason,json=statusReason,proto3" json:"status_reason,omitempty"`
 	// When the item stalls if it stays in this stage; unset if no limit.
 	StageDeadline *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=stage_deadline,json=stageDeadline,proto3" json:"stage_deadline,omitempty"`
-	// W3C trace ID (32 hex) of the correlation's latest trace.
+	// W3C trace ID (32 hex) of the trace the item's latest event belongs to.
+	// A correlation can have several traces (one per root event).
 	TraceId       string `protobuf:"bytes,19,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1095,11 +1096,6 @@ type WatchEventsRequest struct {
 	Subjects []string `protobuf:"bytes,1,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// Only this work item.
 	CorrelationId string `protobuf:"bytes,2,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
-	// Deprecated: use after_cursor. Source time is not ordered, so resuming
-	// by it can miss events.
-	//
-	// Deprecated: Marked as deprecated in floatilla/v2/gateway.proto.
-	Since *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
 	// Resume after this cursor (from a WatchEventsResponse, or from
 	// ListWorkItems/GetWorkItem for a gap-free list-then-watch). Nothing at
 	// or before it is sent again. Empty for live only.
@@ -1154,14 +1150,6 @@ func (x *WatchEventsRequest) GetCorrelationId() string {
 		return x.CorrelationId
 	}
 	return ""
-}
-
-// Deprecated: Marked as deprecated in floatilla/v2/gateway.proto.
-func (x *WatchEventsRequest) GetSince() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Since
-	}
-	return nil
 }
 
 func (x *WatchEventsRequest) GetAfterCursor() string {
@@ -1438,9 +1426,10 @@ func (*StopRunResponse) Descriptor() ([]byte, []int) {
 type GetTranscriptRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	RunId string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	// Resume after this seq (for paging); -1 or unset for the start.
-	AfterSeq      int64 `protobuf:"varint,2,opt,name=after_seq,json=afterSeq,proto3" json:"after_seq,omitempty"`
-	PageSize      int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Return entries with seq greater than this (for paging). Unset for the
+	// start (seq 0 onwards).
+	AfterSeq      *int64 `protobuf:"varint,2,opt,name=after_seq,json=afterSeq,proto3,oneof" json:"after_seq,omitempty"`
+	PageSize      int32  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1483,8 +1472,8 @@ func (x *GetTranscriptRequest) GetRunId() string {
 }
 
 func (x *GetTranscriptRequest) GetAfterSeq() int64 {
-	if x != nil {
-		return x.AfterSeq
+	if x != nil && x.AfterSeq != nil {
+		return *x.AfterSeq
 	}
 	return 0
 }
@@ -2691,15 +2680,14 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x06review\x18\x03 \x01(\v2\x1c.floatilla.v2.ReviewerResultR\x06review\x120\n" +
 	"\x14resolved_finding_ids\x18\x04 \x03(\tR\x12resolvedFindingIds\x129\n" +
 	"\bdeferred\x18\x05 \x03(\v2\x1d.floatilla.v2.DeferredFindingR\bdeferred\x12$\n" +
-	"\x0eamender_run_id\x18\x06 \x01(\tR\famenderRunId\"\xff\x01\n" +
+	"\x0eamender_run_id\x18\x06 \x01(\tR\famenderRunId\"\xd6\x01\n" +
 	"\x12WatchEventsRequest\x12\x1a\n" +
 	"\bsubjects\x18\x01 \x03(\tR\bsubjects\x12%\n" +
-	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\x124\n" +
-	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x02\x18\x01R\x05since\x12!\n" +
+	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\x12!\n" +
 	"\fafter_cursor\x18\x04 \x01(\tR\vafterCursor\x12,\n" +
 	"\x12include_work_items\x18\x05 \x01(\bR\x10includeWorkItems\x12\x1f\n" +
 	"\vinclude_raw\x18\x06 \x01(\bR\n" +
-	"includeRaw\"\xfa\x01\n" +
+	"includeRawJ\x04\b\x03\x10\x04R\x05since\"\xfa\x01\n" +
 	"\x13WatchEventsResponse\x12+\n" +
 	"\x05event\x18\x01 \x01(\v2\x13.floatilla.v2.EventH\x00R\x05event\x125\n" +
 	"\twork_item\x18\x03 \x01(\v2\x16.floatilla.v2.WorkItemH\x00R\bworkItem\x12<\n" +
@@ -2713,11 +2701,13 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x0eStopRunRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x11\n" +
-	"\x0fStopRunResponse\"g\n" +
+	"\x0fStopRunResponse\"z\n" +
 	"\x14GetTranscriptRequest\x12\x15\n" +
-	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1b\n" +
-	"\tafter_seq\x18\x02 \x01(\x03R\bafterSeq\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"l\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12 \n" +
+	"\tafter_seq\x18\x02 \x01(\x03H\x00R\bafterSeq\x88\x01\x01\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSizeB\f\n" +
+	"\n" +
+	"_after_seq\"l\n" +
 	"\x15GetTranscriptResponse\x127\n" +
 	"\aentries\x18\x01 \x03(\v2\x1d.floatilla.v2.TranscriptEntryR\aentries\x12\x1a\n" +
 	"\bcomplete\x18\x02 \x01(\bR\bcomplete\"\x17\n" +
@@ -2931,60 +2921,59 @@ var file_floatilla_v2_gateway_proto_depIdxs = []int32{
 	44, // 27: floatilla.v2.RunSummary.usage:type_name -> floatilla.v2.Usage
 	54, // 28: floatilla.v2.ReviewCycle.review:type_name -> floatilla.v2.ReviewerResult
 	55, // 29: floatilla.v2.ReviewCycle.deferred:type_name -> floatilla.v2.DeferredFinding
-	43, // 30: floatilla.v2.WatchEventsRequest.since:type_name -> google.protobuf.Timestamp
-	48, // 31: floatilla.v2.WatchEventsResponse.event:type_name -> floatilla.v2.Event
-	5,  // 32: floatilla.v2.WatchEventsResponse.work_item:type_name -> floatilla.v2.WorkItem
-	15, // 33: floatilla.v2.WatchEventsResponse.heartbeat:type_name -> floatilla.v2.WatchHeartbeat
-	43, // 34: floatilla.v2.WatchHeartbeat.at:type_name -> google.protobuf.Timestamp
-	56, // 35: floatilla.v2.GetTranscriptResponse.entries:type_name -> floatilla.v2.TranscriptEntry
-	22, // 36: floatilla.v2.GetStackStatusResponse.services:type_name -> floatilla.v2.ServiceHealth
-	44, // 37: floatilla.v2.GetStackStatusResponse.usage:type_name -> floatilla.v2.Usage
-	43, // 38: floatilla.v2.GetStackStatusResponse.usage_window_start:type_name -> google.protobuf.Timestamp
-	25, // 39: floatilla.v2.SearchTicketsResponse.tickets:type_name -> floatilla.v2.TicketSummary
-	41, // 40: floatilla.v2.TicketSummary.ref:type_name -> floatilla.v2.TicketRef
-	27, // 41: floatilla.v2.AnswerPromptRequest.answers:type_name -> floatilla.v2.PromptAnswer
-	46, // 42: floatilla.v2.GetPrActionsRequest.pull_request:type_name -> floatilla.v2.PullRequestRef
-	42, // 43: floatilla.v2.GetPrActionsResponse.current_stage:type_name -> floatilla.v2.Stage
-	31, // 44: floatilla.v2.GetPrActionsResponse.options:type_name -> floatilla.v2.PrActionOption
-	57, // 45: floatilla.v2.PrActionOption.action:type_name -> floatilla.v2.PrActionKind
-	58, // 46: floatilla.v2.PrActionRequest.action:type_name -> floatilla.v2.CliPrAction
-	59, // 47: floatilla.v2.HandoffRequest.handoff:type_name -> floatilla.v2.CliHandoff
-	60, // 48: floatilla.v2.ListControlsResponse.settings:type_name -> floatilla.v2.ControlSetting
-	60, // 49: floatilla.v2.SetControlRequest.setting:type_name -> floatilla.v2.ControlSetting
-	60, // 50: floatilla.v2.SetControlResponse.setting:type_name -> floatilla.v2.ControlSetting
-	3,  // 51: floatilla.v2.GatewayService.Dispatch:input_type -> floatilla.v2.DispatchRequest
-	7,  // 52: floatilla.v2.GatewayService.ListWorkItems:input_type -> floatilla.v2.ListWorkItemsRequest
-	9,  // 53: floatilla.v2.GatewayService.GetWorkItem:input_type -> floatilla.v2.GetWorkItemRequest
-	13, // 54: floatilla.v2.GatewayService.WatchEvents:input_type -> floatilla.v2.WatchEventsRequest
-	16, // 55: floatilla.v2.GatewayService.StopRun:input_type -> floatilla.v2.StopRunRequest
-	20, // 56: floatilla.v2.GatewayService.GetStackStatus:input_type -> floatilla.v2.GetStackStatusRequest
-	23, // 57: floatilla.v2.GatewayService.SearchTickets:input_type -> floatilla.v2.SearchTicketsRequest
-	18, // 58: floatilla.v2.GatewayService.GetTranscript:input_type -> floatilla.v2.GetTranscriptRequest
-	26, // 59: floatilla.v2.GatewayService.AnswerPrompt:input_type -> floatilla.v2.AnswerPromptRequest
-	29, // 60: floatilla.v2.GatewayService.GetPrActions:input_type -> floatilla.v2.GetPrActionsRequest
-	32, // 61: floatilla.v2.GatewayService.PrAction:input_type -> floatilla.v2.PrActionRequest
-	34, // 62: floatilla.v2.GatewayService.Handoff:input_type -> floatilla.v2.HandoffRequest
-	36, // 63: floatilla.v2.GatewayService.ListControls:input_type -> floatilla.v2.ListControlsRequest
-	38, // 64: floatilla.v2.GatewayService.SetControl:input_type -> floatilla.v2.SetControlRequest
-	4,  // 65: floatilla.v2.GatewayService.Dispatch:output_type -> floatilla.v2.DispatchResponse
-	8,  // 66: floatilla.v2.GatewayService.ListWorkItems:output_type -> floatilla.v2.ListWorkItemsResponse
-	10, // 67: floatilla.v2.GatewayService.GetWorkItem:output_type -> floatilla.v2.GetWorkItemResponse
-	14, // 68: floatilla.v2.GatewayService.WatchEvents:output_type -> floatilla.v2.WatchEventsResponse
-	17, // 69: floatilla.v2.GatewayService.StopRun:output_type -> floatilla.v2.StopRunResponse
-	21, // 70: floatilla.v2.GatewayService.GetStackStatus:output_type -> floatilla.v2.GetStackStatusResponse
-	24, // 71: floatilla.v2.GatewayService.SearchTickets:output_type -> floatilla.v2.SearchTicketsResponse
-	19, // 72: floatilla.v2.GatewayService.GetTranscript:output_type -> floatilla.v2.GetTranscriptResponse
-	28, // 73: floatilla.v2.GatewayService.AnswerPrompt:output_type -> floatilla.v2.AnswerPromptResponse
-	30, // 74: floatilla.v2.GatewayService.GetPrActions:output_type -> floatilla.v2.GetPrActionsResponse
-	33, // 75: floatilla.v2.GatewayService.PrAction:output_type -> floatilla.v2.PrActionResponse
-	35, // 76: floatilla.v2.GatewayService.Handoff:output_type -> floatilla.v2.HandoffResponse
-	37, // 77: floatilla.v2.GatewayService.ListControls:output_type -> floatilla.v2.ListControlsResponse
-	39, // 78: floatilla.v2.GatewayService.SetControl:output_type -> floatilla.v2.SetControlResponse
-	65, // [65:79] is the sub-list for method output_type
-	51, // [51:65] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	48, // 30: floatilla.v2.WatchEventsResponse.event:type_name -> floatilla.v2.Event
+	5,  // 31: floatilla.v2.WatchEventsResponse.work_item:type_name -> floatilla.v2.WorkItem
+	15, // 32: floatilla.v2.WatchEventsResponse.heartbeat:type_name -> floatilla.v2.WatchHeartbeat
+	43, // 33: floatilla.v2.WatchHeartbeat.at:type_name -> google.protobuf.Timestamp
+	56, // 34: floatilla.v2.GetTranscriptResponse.entries:type_name -> floatilla.v2.TranscriptEntry
+	22, // 35: floatilla.v2.GetStackStatusResponse.services:type_name -> floatilla.v2.ServiceHealth
+	44, // 36: floatilla.v2.GetStackStatusResponse.usage:type_name -> floatilla.v2.Usage
+	43, // 37: floatilla.v2.GetStackStatusResponse.usage_window_start:type_name -> google.protobuf.Timestamp
+	25, // 38: floatilla.v2.SearchTicketsResponse.tickets:type_name -> floatilla.v2.TicketSummary
+	41, // 39: floatilla.v2.TicketSummary.ref:type_name -> floatilla.v2.TicketRef
+	27, // 40: floatilla.v2.AnswerPromptRequest.answers:type_name -> floatilla.v2.PromptAnswer
+	46, // 41: floatilla.v2.GetPrActionsRequest.pull_request:type_name -> floatilla.v2.PullRequestRef
+	42, // 42: floatilla.v2.GetPrActionsResponse.current_stage:type_name -> floatilla.v2.Stage
+	31, // 43: floatilla.v2.GetPrActionsResponse.options:type_name -> floatilla.v2.PrActionOption
+	57, // 44: floatilla.v2.PrActionOption.action:type_name -> floatilla.v2.PrActionKind
+	58, // 45: floatilla.v2.PrActionRequest.action:type_name -> floatilla.v2.CliPrAction
+	59, // 46: floatilla.v2.HandoffRequest.handoff:type_name -> floatilla.v2.CliHandoff
+	60, // 47: floatilla.v2.ListControlsResponse.settings:type_name -> floatilla.v2.ControlSetting
+	60, // 48: floatilla.v2.SetControlRequest.setting:type_name -> floatilla.v2.ControlSetting
+	60, // 49: floatilla.v2.SetControlResponse.setting:type_name -> floatilla.v2.ControlSetting
+	3,  // 50: floatilla.v2.GatewayService.Dispatch:input_type -> floatilla.v2.DispatchRequest
+	7,  // 51: floatilla.v2.GatewayService.ListWorkItems:input_type -> floatilla.v2.ListWorkItemsRequest
+	9,  // 52: floatilla.v2.GatewayService.GetWorkItem:input_type -> floatilla.v2.GetWorkItemRequest
+	13, // 53: floatilla.v2.GatewayService.WatchEvents:input_type -> floatilla.v2.WatchEventsRequest
+	16, // 54: floatilla.v2.GatewayService.StopRun:input_type -> floatilla.v2.StopRunRequest
+	20, // 55: floatilla.v2.GatewayService.GetStackStatus:input_type -> floatilla.v2.GetStackStatusRequest
+	23, // 56: floatilla.v2.GatewayService.SearchTickets:input_type -> floatilla.v2.SearchTicketsRequest
+	18, // 57: floatilla.v2.GatewayService.GetTranscript:input_type -> floatilla.v2.GetTranscriptRequest
+	26, // 58: floatilla.v2.GatewayService.AnswerPrompt:input_type -> floatilla.v2.AnswerPromptRequest
+	29, // 59: floatilla.v2.GatewayService.GetPrActions:input_type -> floatilla.v2.GetPrActionsRequest
+	32, // 60: floatilla.v2.GatewayService.PrAction:input_type -> floatilla.v2.PrActionRequest
+	34, // 61: floatilla.v2.GatewayService.Handoff:input_type -> floatilla.v2.HandoffRequest
+	36, // 62: floatilla.v2.GatewayService.ListControls:input_type -> floatilla.v2.ListControlsRequest
+	38, // 63: floatilla.v2.GatewayService.SetControl:input_type -> floatilla.v2.SetControlRequest
+	4,  // 64: floatilla.v2.GatewayService.Dispatch:output_type -> floatilla.v2.DispatchResponse
+	8,  // 65: floatilla.v2.GatewayService.ListWorkItems:output_type -> floatilla.v2.ListWorkItemsResponse
+	10, // 66: floatilla.v2.GatewayService.GetWorkItem:output_type -> floatilla.v2.GetWorkItemResponse
+	14, // 67: floatilla.v2.GatewayService.WatchEvents:output_type -> floatilla.v2.WatchEventsResponse
+	17, // 68: floatilla.v2.GatewayService.StopRun:output_type -> floatilla.v2.StopRunResponse
+	21, // 69: floatilla.v2.GatewayService.GetStackStatus:output_type -> floatilla.v2.GetStackStatusResponse
+	24, // 70: floatilla.v2.GatewayService.SearchTickets:output_type -> floatilla.v2.SearchTicketsResponse
+	19, // 71: floatilla.v2.GatewayService.GetTranscript:output_type -> floatilla.v2.GetTranscriptResponse
+	28, // 72: floatilla.v2.GatewayService.AnswerPrompt:output_type -> floatilla.v2.AnswerPromptResponse
+	30, // 73: floatilla.v2.GatewayService.GetPrActions:output_type -> floatilla.v2.GetPrActionsResponse
+	33, // 74: floatilla.v2.GatewayService.PrAction:output_type -> floatilla.v2.PrActionResponse
+	35, // 75: floatilla.v2.GatewayService.Handoff:output_type -> floatilla.v2.HandoffResponse
+	37, // 76: floatilla.v2.GatewayService.ListControls:output_type -> floatilla.v2.ListControlsResponse
+	39, // 77: floatilla.v2.GatewayService.SetControl:output_type -> floatilla.v2.SetControlResponse
+	64, // [64:78] is the sub-list for method output_type
+	50, // [50:64] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_gateway_proto_init() }
@@ -3002,6 +2991,7 @@ func file_floatilla_v2_gateway_proto_init() {
 		(*WatchEventsResponse_WorkItem)(nil),
 		(*WatchEventsResponse_Heartbeat)(nil),
 	}
+	file_floatilla_v2_gateway_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

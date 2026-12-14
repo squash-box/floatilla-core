@@ -6,6 +6,7 @@ import "floatilla/v2/action.proto";
 import "floatilla/v2/common.proto";
 import "floatilla/v2/options.proto";
 import "floatilla/v2/result.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
@@ -17,12 +18,13 @@ message Event {
   string id = 1;
   // github | plane | cli | schedule | floatilla | agent
   string source = 2;
-  // The payload's type, which is the bus subject without its stream prefix
-  // and placeholders filled, for example "pull_request.opened" or
-  // "reviewer.completed".
+  // The payload's bus subject with placeholders filled and its prefix
+  // dropped: "src.<source>." on SRC ("pull_request.opened",
+  // "action.completed"), "agent." on AGENT ("reviewer.completed").
   string type = 3;
-  // Stable entity reference: "github:owner/repo#42", "plane:FLOAT-31",
-  // "run:<run_id>".
+  // The entity the event is about, in one of the forms in docs/contract.md
+  // ("github:owner/repo#42", "plane:FLOAT-31", "run:<run_id>", ...). Also
+  // the entity input of the event ID.
   string subject = 4;
   // The work item thread. Defaults to subject for source events with no link.
   string correlation_id = 5;
@@ -35,7 +37,10 @@ message Event {
   Env env = 10;
   // The deployment that owns and emitted the event.
   string deployment = 11;
-  // W3C trace context. correlation_id is the trace; causation_id the parent span.
+  // W3C trace context. Each root event (hop 0, no causation) starts a new
+  // trace, and every event, action and run it causes carries that trace,
+  // with the causing step as parent span. A correlation can therefore hold
+  // several traces.
   string traceparent = 12;
   // The rule that caused this event, if any.
   string rule_id = 13;
@@ -177,6 +182,9 @@ message GithubMergeQueueEntry {
   // Why it left the queue, when it did (for example "checks failed").
   string reason = 3;
   string head_sha = 4;
+  // When this queue entry was created. A re-enqueue is a new entry with a
+  // new time, so it distinguishes entries on the same head SHA.
+  google.protobuf.Timestamp enqueued_at = 5;
 }
 
 enum MergeQueueState {
@@ -242,6 +250,10 @@ message CliDispatch {
   // Agent kind to start with; empty for the start of the flow
   // (story-readiness).
   string agent_kind = 6;
+  // Idempotency token chosen by the CLI (a UUID), reused on retry: the same
+  // token gives the same event ID, so a retry is a duplicate. Part of the
+  // event ID.
+  string request_id = 7;
 }
 
 message CliHandoff {
@@ -255,6 +267,8 @@ message CliHandoff {
   Checkpoint checkpoint = 5;
   // Agent kind to continue with; empty for code-worker.
   string target_agent_kind = 6;
+  // As CliDispatch.request_id.
+  string request_id = 7;
 }
 
 // A PR stage action from the TUI. Every one is recorded as an intervention.
@@ -267,6 +281,8 @@ message CliPrAction {
   Stage entry_stage = 4;
   // For REQUEST_AMENDMENTS: extra notes for the amender.
   string notes = 5;
+  // As CliDispatch.request_id.
+  string request_id = 6;
 }
 
 enum PrActionKind {
@@ -321,8 +337,8 @@ message WorkItemStalled {
   Stage stage = 1;
   StallReason reason = 2;
   google.protobuf.Timestamp since = 3;
-  // The configured limit that was exceeded, in seconds (0 for CAP_REACHED).
-  int64 limit_seconds = 4;
+  // The configured limit that was exceeded (unset for CAP_REACHED).
+  google.protobuf.Duration limit = 4;
 }
 
 enum StallReason {
@@ -364,6 +380,9 @@ message AgentProgress {
   string message = 3;
   // Optional checkpoint reached.
   Checkpoint checkpoint = 4;
+  // The sidecar's progress counter for the run: 1, 2, ... Part of the
+  // event ID when there is no checkpoint.
+  int64 seq = 5;
 }
 
 message AgentCompleted {
