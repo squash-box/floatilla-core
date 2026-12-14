@@ -127,20 +127,29 @@ id = lowercase hex of the first 16 bytes of SHA-256(input)   (32 characters)
 | `github_pull_request_ready_for_review` | `github:o/r#n` | head SHA |
 | `github_pull_request_closed` | `github:o/r#n` | `closed:<closed_at>` (`Event.occurred_at` is the PR's `closed_at`) |
 | `github_review_submitted` | `github:o/r#n` | `review:<review_id>` |
-| `github_check_suite_completed` | `github:o/r` | `check_suite:<check_suite_id>` |
-| `github_merge_queue_entry` | `github:o/r#n` | `<state>:<enqueued_at>`, for example `MERGE_QUEUE_STATE_DEQUEUED:2026-12-14T18:30:00.250Z` |
-| `github_smoke_requested` | `github:o/r` | `workflow_run:<workflow_run_id>` |
+| `github_check_suite_completed` | `github:o/r` | `check_suite:<check_suite_id>:<attempt>` (a re-run keeps the suite ID and bumps the attempt) |
+| `github_merge_queue_entry` | `github:o/r#n` | `<state>:<enqueued_at>`, for example `MERGE_QUEUE_STATE_DEQUEUED:2026-12-14T18:30:00.250Z` (see below for a dequeue) |
+| `github_smoke_requested` | `github:o/r` | `workflow_run:<workflow_run_id>:<attempt>` |
 | `plane_comment_created` | `plane:<KEY>` | `comment:<comment_id>` |
 | `plane_issue_updated` | `plane:<KEY>` | `revision` (Plane `updated_at`, normalised) |
 | `cli_dispatch` | `plane:<KEY>` | `request:<request_id>` |
 | `cli_handoff` | `plane:<KEY>` | `request:<request_id>` |
 | `cli_pr_action` | `github:o/r#n` | `request:<request_id>` |
-| `schedule_tick` | `schedule:<name>` | `<slot>` |
+| `schedule_tick` | `schedule:<name>` | `<slot>` as a time in the canonical form above (`2026-12-15T02:00:00Z`), not the cron expression |
 | `work_item_stalled` | the correlation | `<stage>:<since>`, for example `STAGE_REVIEW:2026-12-14T10:00:00Z` |
 | `divergence_detected` | `agent_kind:<kind>` | `<agent_version>:<metric>:<YYYY-MM-DD>` (UTC date of `occurred_at`: one alert per version, metric and day) |
 | `agent_started`, `agent_completed`, `agent_failed` | `run:<run_id>` | empty |
 | `agent_progress` | `run:<run_id>` | `checkpoint:<id>` if it carries a posted checkpoint (non-empty `id`), else `progress:<seq>` |
 | `action_completed`, `action_failed` | `action:<action_id>` | empty |
+
+A merge-queue dequeue or merge carries the `enqueued_at` of its entry.
+GitHub's dequeue webhook doesn't include it, so source-github keeps it from
+the enqueue event (and reconcile reads it from the queue entry while one
+exists). If it is unknown, for example the enqueue happened while
+source-github was down and the entry is gone, source-github uses the
+dequeue's own `occurred_at`; a webhook and a later reconcile of that
+dequeue may then get different IDs, and the ledger treats the second as a
+no-op because the PR is already out of the queue.
 
 A check suite is one event for the repo, whatever the number of PRs (zero,
 one or several); `pull_requests` lists them, and rules fan out from there.
@@ -257,6 +266,16 @@ Contract-Breaking: WorkItem.pull_requests retyped; agreed by core, agents, cli
 ```
 
 `scripts/buf-breaking.sh` still prints the breaking changes, then passes
-while such a trailer is in the commits since the latest tag. The next tag
-must bump the minor version and repeat the note in its message. From
-v1.0.0 the trailer is ignored.
+only if such a trailer is in the commits being introduced:
+
+- on a branch push, a pull request or a local run: the commits not on main
+  (`origin/main..HEAD`);
+- on a push to main: the pushed commits (`<github.event.before>..HEAD`,
+  passed in by CI as `CONTRACT_BREAKING_BEFORE`; `HEAD~1..HEAD` when
+  `before` is all zeros).
+
+So a trailer lets through the change it travels with and nothing later:
+once it is on main, the next push has to carry its own. The comparison is
+against the latest `gen/go/v*` tag, ignoring prereleases (tags with a `-`
+suffix). The next tag must bump the minor version and repeat the note in
+its message. From v1.0.0 the trailer is ignored.
