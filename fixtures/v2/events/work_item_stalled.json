@@ -16,6 +16,6 @@
     "stage": "STAGE_REVIEW",
     "reason": "STALL_REASON_IN_REVIEW_TOO_LONG",
     "since": "2026-12-14T10:00:00Z",
-    "limitSeconds": "21600"
+    "limit": "21600s"
   }
 }

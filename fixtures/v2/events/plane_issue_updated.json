@@ -1,5 +1,5 @@
 {
-  "id": "d0e99e03b610865f9d1e20ec1c4341ca",
+  "id": "e6bf8917956e67586ae0dc6ccd4f37f0",
   "source": "plane",
   "type": "issue.updated",
   "subject": "plane:FLOAT-31",
@@ -13,7 +13,7 @@
   "deployment": "local-squashtop",
   "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
   "hop": 1,
-  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "causationId": "920ac6aee1fad5c1b3af188dbdaca93e",
   "ruleId": "dispatch-to-code-worker",
   "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
   "planeIssueUpdated": {
@@ -23,7 +23,7 @@
       "project": "FLOAT",
       "url": "https://plane.example/floatilla/browse/FLOAT-31/"
     },
-    "revision": "2026-12-14T18:00:15Z",
+    "revision": "2026-12-14T18:00:15.120Z",
     "changedFields": [
       "state"
     ],

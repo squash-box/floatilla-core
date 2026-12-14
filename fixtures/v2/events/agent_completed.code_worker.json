@@ -1,8 +1,8 @@
 {
-  "id": "7b8a8a9d35497f6b155ee905af7e0b98",
+  "id": "211e6f90a27b5cd68dafae26634eb85d",
   "source": "agent",
   "type": "code-worker.completed",
-  "subject": "run:4c8bdd9cf332837836508360bcefd8b5",
+  "subject": "run:e88173354da5ee363c5efc3a8b21b50a",
   "correlationId": "plane:FLOAT-31",
   "actor": {
     "kind": "ACTOR_KIND_FLOATILLA",
@@ -13,12 +13,12 @@
   "deployment": "local-squashtop",
   "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
   "hop": 1,
-  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "causationId": "920ac6aee1fad5c1b3af188dbdaca93e",
   "ruleId": "dispatch-to-code-worker",
   "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
   "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
   "agentCompleted": {
-    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "runId": "e88173354da5ee363c5efc3a8b21b50a",
     "agentKind": "code-worker",
     "result": {
       "codeWorker": {
@@ -55,6 +55,6 @@
       "costUsd": 3.42,
       "costEstimated": true
     },
-    "manifestRef": "runs/4c8bdd9cf332837836508360bcefd8b5/manifest.json"
+    "manifestRef": "runs/e88173354da5ee363c5efc3a8b21b50a/manifest.json"
   }
 }

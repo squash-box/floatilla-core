@@ -1,5 +1,5 @@
 {
-  "id": "92b73e9a6c07973f01840fe1c3972ab0",
+  "id": "920ac6aee1fad5c1b3af188dbdaca93e",
   "source": "cli",
   "type": "dispatch.requested",
   "subject": "plane:FLOAT-31",
@@ -21,6 +21,7 @@
     },
     "repo": "squash-box/floatilla-core",
     "notes": "Start with the Makefile.",
-    "agentKind": "code-worker"
+    "agentKind": "code-worker",
+    "requestId": "0b6f2a54-5f0e-4b8e-9a51-6c1d2e3f4a5b"
   }
 }

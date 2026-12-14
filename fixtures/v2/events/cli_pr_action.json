@@ -1,5 +1,5 @@
 {
-  "id": "239c5c01d5b16ad18f76413da97daba1",
+  "id": "92fbd50ba680752df6ae0a9fabe06479",
   "source": "cli",
   "type": "pr_action.requested",
   "subject": "github:squash-box/floatilla-core#57",
@@ -25,6 +25,7 @@
       "project": "FLOAT",
       "url": "https://plane.example/floatilla/browse/FLOAT-31/"
     },
-    "entryStage": "STAGE_REVIEW"
+    "entryStage": "STAGE_REVIEW",
+    "requestId": "9d8c7b6a-5f4e-4d3c-a2b1-c0d9e8f7a6b5"
   }
 }

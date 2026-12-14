@@ -1,25 +1,25 @@
 {
-  "id": "7efc8e003186ee27b53613eaea129b2f",
+  "id": "d775e5770a2286fc5c3960ab80fe0270",
   "source": "github",
   "type": "action.completed",
-  "subject": "action:ebd664c165cef93a0389640a82c1239f",
+  "subject": "action:7e090110f93250f4297ef31ca46c425e",
   "correlationId": "plane:FLOAT-31",
   "actor": {
     "kind": "ACTOR_KIND_FLOATILLA",
-    "login": "floatilla-coder[bot]",
-    "app": "floatilla-coder"
+    "login": "floatilla-merger[bot]",
+    "app": "floatilla-merger"
   },
   "occurredAt": "2026-12-14T18:00:00Z",
   "env": "ENV_PROD",
   "deployment": "local-squashtop",
   "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
-  "hop": 2,
-  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "hop": 3,
+  "causationId": "920ac6aee1fad5c1b3af188dbdaca93e",
   "ruleId": "dispatch-to-code-worker",
   "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
   "actionCompleted": {
     "result": {
-      "actionId": "ebd664c165cef93a0389640a82c1239f",
+      "actionId": "7e090110f93250f4297ef31ca46c425e",
       "status": "ACTION_STATUS_COMPLETED",
       "pullRequest": {
         "repo": "squash-box/floatilla-core",

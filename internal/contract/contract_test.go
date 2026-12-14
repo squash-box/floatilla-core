@@ -118,8 +118,26 @@ func roundTrip(t *testing.T, path string, m proto.Message) {
 	}
 }
 
+// eventFixtures lists the Event fixture paths: one per payload field, except
+// agent_completed, which has one per typed result instead.
+func eventFixtures(t *testing.T) []string {
+	var ps []string
+	for _, f := range oneofMessages(t, (&v2.Event{}).ProtoReflect().Descriptor(), "payload") {
+		if f.Name() != "agent_completed" {
+			ps = append(ps, "events/"+string(f.Name())+".json")
+		}
+	}
+	for _, f := range oneofMessages(t, (&v2.AgentResult{}).ProtoReflect().Descriptor(), "result") {
+		ps = append(ps, "events/agent_completed."+string(f.Name())+".json")
+	}
+	return ps
+}
+
 func TestEventFixturesRoundTrip(t *testing.T) {
 	for _, f := range oneofMessages(t, (&v2.Event{}).ProtoReflect().Descriptor(), "payload") {
+		if f.Name() == "agent_completed" {
+			continue
+		}
 		t.Run(string(f.Name()), func(t *testing.T) {
 			ev := &v2.Event{}
 			roundTrip(t, filepath.Join(fixtures, "events", string(f.Name())+".json"), ev)
@@ -237,11 +255,8 @@ func TestAgentKindsAreSubjectTokens(t *testing.T) {
 // misnamed fixture fails instead of going unchecked.
 func TestNoUncheckedFixtures(t *testing.T) {
 	want := map[string]bool{}
-	for _, f := range oneofMessages(t, (&v2.Event{}).ProtoReflect().Descriptor(), "payload") {
-		want["events/"+string(f.Name())+".json"] = true
-	}
-	for _, f := range oneofMessages(t, (&v2.AgentResult{}).ProtoReflect().Descriptor(), "result") {
-		want["events/agent_completed."+string(f.Name())+".json"] = true
+	for _, p := range eventFixtures(t) {
+		want[p] = true
 	}
 	for _, f := range oneofMessages(t, (&v2.ActionRequest{}).ProtoReflect().Descriptor(), "args") {
 		want["actions/"+string(f.Name())+".json"] = true

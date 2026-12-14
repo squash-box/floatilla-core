@@ -1,5 +1,5 @@
 {
-  "id": "e2b747c00b3d225c0d41b9a0b841c756",
+  "id": "e72d847731aa6caea7c9dc6d8369ef0c",
   "source": "github",
   "type": "pull_request.closed",
   "subject": "github:squash-box/floatilla-core#42",
@@ -9,7 +9,7 @@
     "login": "floatilla-merger[bot]",
     "app": "floatilla-merger"
   },
-  "occurredAt": "2026-12-14T18:00:00Z",
+  "occurredAt": "2026-12-14T19:02:11Z",
   "env": "ENV_PROD",
   "deployment": "local-squashtop",
   "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",

@@ -3,7 +3,7 @@
   "source": "github",
   "type": "smoke.requested",
   "subject": "github:squash-box/floatilla-smoke",
-  "correlationId": "plane:FLOAT-31",
+  "correlationId": "github:squash-box/floatilla-smoke",
   "actor": {
     "kind": "ACTOR_KIND_BOT",
     "login": "github-actions[bot]",

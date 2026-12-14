@@ -1,8 +1,8 @@
 {
-  "id": "b82917625d49582d2f4b9eb0891bedcf",
+  "id": "59699305c1a79b70f9e86bbeed02dff3",
   "source": "github",
   "type": "check_suite.completed",
-  "subject": "github:squash-box/floatilla-core#42",
+  "subject": "github:squash-box/floatilla-core",
   "correlationId": "plane:FLOAT-31",
   "actor": {
     "kind": "ACTOR_KIND_BOT",

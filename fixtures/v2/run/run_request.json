@@ -1,9 +1,9 @@
 {
-  "runId": "4c8bdd9cf332837836508360bcefd8b5",
+  "runId": "e88173354da5ee363c5efc3a8b21b50a",
   "agentKind": "code-worker",
   "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
   "trigger": {
-    "id": "92b73e9a6c07973f01840fe1c3972ab0",
+    "id": "920ac6aee1fad5c1b3af188dbdaca93e",
     "source": "cli",
     "type": "dispatch.requested",
     "subject": "plane:FLOAT-31",
@@ -25,12 +25,13 @@
       },
       "repo": "squash-box/floatilla-core",
       "notes": "Start with the Makefile.",
-      "agentKind": "code-worker"
+      "agentKind": "code-worker",
+      "requestId": "0b6f2a54-5f0e-4b8e-9a51-6c1d2e3f4a5b"
     }
   },
   "ruleId": "dispatch-to-code-worker",
   "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
-  "idempotencyKey": "plane:FLOAT-31:code:92b73e9a6c07973f01840fe1c3972ab0",
+  "idempotencyKey": "plane:FLOAT-31:code-worker:920ac6aee1fad5c1b3af188dbdaca93e",
   "correlationId": "plane:FLOAT-31",
   "hop": 1,
   "env": "ENV_PROD",
