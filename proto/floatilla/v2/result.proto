@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "floatilla/v2/common.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// The typed result of a completed run. Exactly one field is set, matching
+// the agent kind. Rules match on these fields (CEL, type-checked).
+message AgentResult {
+  oneof result {
+    ReadinessResult readiness = 1;
+    RefinerResult refiner = 2;
+    CodeWorkerResult code_worker = 3;
+    ReviewerResult reviewer = 4;
+    AmenderResult amender = 5;
+    CiFixerResult ci_fixer = 6;
+  }
+}
+
+// story-readiness: is the ticket ready against the definition of ready?
+message ReadinessResult {
+  ReadinessVerdict verdict = 1;
+  // IDs of the definition-of-ready criteria the ticket failed
+  // (DefinitionOfReady.criteria[].id). Empty when ready.
+  repeated string failed_criteria = 2;
+  // Short explanation for the human.
+  string notes = 3;
+}
+
+enum ReadinessVerdict {
+  READINESS_VERDICT_UNSPECIFIED = 0;
+  READINESS_VERDICT_READY = 1;
+  READINESS_VERDICT_NOT_READY = 2;
+}
+
+// refiner: either it is waiting for answers to a question round it posted,
+// or the ticket is refined.
+message RefinerResult {
+  oneof outcome {
+    RefinerRound waiting = 1;
+    RefinedTicket refined = 2;
+  }
+}
+
+// One round of questions, posted as a single Plane comment rendered from
+// this structure. The Needs-you inbox reads this, not the comment text.
+message RefinerRound {
+  // 1 for the first round on a ticket, then 2, 3, ...
+  int32 round = 1;
+  // The Plane comment the round was posted as.
+  string comment_id = 2;
+  repeated RefinerQuestion questions = 3;
+}
+
+message RefinerQuestion {
+  // Stable within the round, for example "q1". Answers refer to it.
+  string id = 1;
+  string question = 2;
+  // The refiner's recommended answer; the human accepts or overrides it.
+  string recommended_answer = 3;
+  // Optional context: why it matters, the options considered.
+  string context = 4;
+}
+
+message RefinedTicket {
+  // Summary of what changed in the ticket.
+  string summary = 1;
+  // Revision of the ticket after refinement (Plane updated_at, RFC 3339).
+  string ticket_revision = 2;
+}
+
+// code-worker: the branch and PR it produced, and where it stopped.
+message CodeWorkerResult {
+  string branch = 1;
+  // Head commit the run pushed.
+  string head_sha = 2;
+  // Set once a PR exists (opened through the open_pull_request action).
+  PullRequestRef pull_request = 3;
+  Checkpoint checkpoint = 4;
+}
+
+// A progress checkpoint, as posted on the ticket after each step. The same
+// structure is parsed back from checkpoint comments by the ledger (M3).
+message Checkpoint {
+  // Plane comment ID, once posted.
+  string id = 1;
+  // The step just finished, for example "tests green for the parser".
+  string step = 2;
+  repeated string done = 3;
+  repeated string decisions = 4;
+  repeated string next = 5;
+  string branch = 6;
+  string sha = 7;
+}
+
+// reviewer: the verdict and findings it submitted as a review.
+message ReviewerResult {
+  ReviewVerdict verdict = 1;
+  // The commit that was reviewed.
+  string head_sha = 2;
+  string summary = 3;
+  repeated Finding findings = 4;
+  // The GitHub review that was submitted.
+  int64 review_id = 5;
+}
+
+enum ReviewVerdict {
+  REVIEW_VERDICT_UNSPECIFIED = 0;
+  REVIEW_VERDICT_APPROVE = 1;
+  REVIEW_VERDICT_REQUEST_CHANGES = 2;
+  REVIEW_VERDICT_COMMENT = 3;
+}
+
+message Finding {
+  // Stable within the review, for example "f1". The amender refers to it.
+  string id = 1;
+  FindingSeverity severity = 2;
+  Location location = 3;
+  string title = 4;
+  string recommendation = 5;
+  // Optional suggested change, as a unified diff.
+  string patch = 6;
+  // For pattern findings: how many places show the same problem
+  // (location points at one of them). 1 for a single finding.
+  int32 occurrence_count = 7;
+}
+
+enum FindingSeverity {
+  FINDING_SEVERITY_UNSPECIFIED = 0;
+  FINDING_SEVERITY_BLOCKER = 1;
+  FINDING_SEVERITY_MAJOR = 2;
+  FINDING_SEVERITY_MINOR = 3;
+  FINDING_SEVERITY_NIT = 4;
+}
+
+message Location {
+  // Path relative to the repo root.
+  string path = 1;
+  // 1-based, inclusive. 0 when the finding is about the whole file.
+  int32 start_line = 2;
+  int32 end_line = 3;
+}
+
+// amender: which findings it resolved and which it deferred.
+message AmenderResult {
+  repeated string resolved_finding_ids = 1;
+  repeated DeferredFinding deferred = 2;
+  // Head commit after its push.
+  string head_sha = 3;
+}
+
+message DeferredFinding {
+  string finding_id = 1;
+  string reason = 2;
+}
+
+// ci-fixer: whether it got CI green.
+message CiFixerResult {
+  CiFixerOutcome outcome = 1;
+  // What was wrong (and, if it gave up, why).
+  string diagnosis = 2;
+  // Head commit after its push; empty if it pushed nothing.
+  string head_sha = 3;
+}
+
+enum CiFixerOutcome {
+  CI_FIXER_OUTCOME_UNSPECIFIED = 0;
+  CI_FIXER_OUTCOME_FIXED = 1;
+  CI_FIXER_OUTCOME_GAVE_UP = 2;
+}

@@ -1,0 +1,199 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "floatilla/v2/agentdef.proto";
+import "floatilla/v2/common.proto";
+import "floatilla/v2/event.proto";
+import "floatilla/v2/options.proto";
+import "floatilla/v2/result.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// Published by the daemon to the RUNS work queue; consumed by a launcher.
+message RunRequest {
+  option (bus_subject) = "runs.{agent_kind}";
+  // Deterministic from the idempotency key (event ID function).
+  string run_id = 1;
+  string agent_kind = 2;
+  // The floatilla-agents commit of the definition, resolved by the daemon
+  // when it dispatches. The launcher mounts the definition at this commit.
+  string agent_version = 3;
+  // The event that triggered the rule.
+  Event trigger = 4;
+  string rule_id = 5;
+  string rule_version = 6;
+  // The daemon's idempotency key for this dispatch.
+  string idempotency_key = 7;
+  string correlation_id = 8;
+  uint32 hop = 9;
+  Env env = 10;
+  string deployment = 11;
+  string traceparent = 12;
+  google.protobuf.Timestamp requested_at = 13;
+  // Rule arguments, for example {"mode": "address_review"}.
+  map<string, string> args = 14;
+  // M3 handoff: resume from this checkpoint on this branch.
+  string resume_from = 15;
+  string branch = 16;
+}
+
+// Everything a run starts with. Built by the launcher (from the RunRequest,
+// the mounted definition and the ledger) and handed to the sidecar.
+message RunInit {
+  RunRequest request = 1;
+  AgentDefinition definition = 2;
+  ContextPack context = 3;
+  // Set for story-readiness and refiner runs only. The rubrics that score
+  // those runs are never passed to any run (ADR-0010).
+  DefinitionOfReady definition_of_ready = 4;
+}
+
+// What earlier work on the correlation left behind, read from the ledger.
+message ContextPack {
+  TicketSnapshot ticket = 1;
+  repeated PullRequestSnapshot pull_requests = 2;
+  repeated PriorRun prior_runs = 3;
+  repeated Checkpoint checkpoints = 4;
+  // The pack was cut to fit size_limit_bytes; oldest prior runs go first.
+  bool truncated = 5;
+  int64 size_limit_bytes = 6;
+}
+
+message TicketSnapshot {
+  TicketRef ref = 1;
+  string title = 2;
+  string description_html = 3;
+  string state = 4;
+  repeated string labels = 5;
+  // Plane updated_at, RFC 3339.
+  string revision = 6;
+}
+
+message PullRequestSnapshot {
+  GithubPullRequest pull_request = 1;
+  // Latest check suite conclusion on the head commit.
+  CheckConclusion ci = 2;
+  // Latest reviewer findings, for the amender.
+  repeated Finding open_findings = 3;
+}
+
+// A summary of an earlier run on the same correlation. Reviewer runs get
+// no prior runs of code-worker, amender or ci-fixer (the reviewer never sees
+// the coder's work, only the story, diff and CI results).
+message PriorRun {
+  string run_id = 1;
+  string agent_kind = 2;
+  google.protobuf.Timestamp ended_at = 3;
+  RunOutcome outcome = 4;
+  string summary = 5;
+  AgentResult result = 6;
+}
+
+enum RunOutcome {
+  RUN_OUTCOME_UNSPECIFIED = 0;
+  RUN_OUTCOME_COMPLETED = 1;
+  RUN_OUTCOME_FAILED = 2;
+}
+
+// The criteria a ticket must meet before an agent works on it.
+message DefinitionOfReady {
+  // Version of the criteria (rubrics repo commit, or the mounted config's
+  // hash before M4).
+  string version = 1;
+  repeated ReadyCriterion criteria = 2;
+}
+
+message ReadyCriterion {
+  // Stable, for example "testable-acceptance-criteria".
+  string id = 1;
+  string title = 2;
+  string description = 3;
+}
+
+// Written by the runner for every run; indexed by the ledger.
+message RunManifest {
+  string run_id = 1;
+  string agent_kind = 2;
+  string agent_version = 3;
+  // ID of the trigger event.
+  string input_event_id = 4;
+  string rule_id = 5;
+  string rule_version = 6;
+  string correlation_id = 7;
+  Env env = 8;
+  string harness = 9;
+  string model_id = 10;
+  // Model settings as given to the harness.
+  google.protobuf.Struct model_settings = 11;
+  string image_digest = 12;
+  string repo = 13;
+  // Commit the run started from.
+  string base_sha = 14;
+  google.protobuf.Timestamp started_at = 15;
+  google.protobuf.Timestamp ended_at = 16;
+  RunOutcome outcome = 17;
+  FailureReason failure_reason = 18;
+  Usage usage = 19;
+  // Object-store keys.
+  string transcript_ref = 20;
+  string tool_recording_ref = 21;
+  // Version of the definition of ready passed in, if any.
+  string definition_of_ready_version = 22;
+}
+
+// One entry of a run transcript, stored as JSON lines in object storage
+// (one protojson TranscriptEntry per line) and rendered by the TUI. The
+// sidecar-runner protocol is internal to the agents desk; this is only the
+// stored form.
+message TranscriptEntry {
+  string run_id = 1;
+  // 0, 1, 2, ... in order.
+  int64 seq = 2;
+  google.protobuf.Timestamp at = 3;
+  oneof entry {
+    TranscriptMessage message = 10;
+    TranscriptToolCall tool_call = 11;
+    TranscriptToolResult tool_result = 12;
+    TranscriptNote note = 13;
+  }
+  // Something was removed by redaction.
+  bool redacted = 20;
+}
+
+message TranscriptMessage {
+  TranscriptRole role = 1;
+  string text = 2;
+  // Model reasoning, when the harness exposes it.
+  bool thinking = 3;
+  Usage usage = 4;
+}
+
+enum TranscriptRole {
+  TRANSCRIPT_ROLE_UNSPECIFIED = 0;
+  TRANSCRIPT_ROLE_SYSTEM = 1;
+  TRANSCRIPT_ROLE_USER = 2;
+  TRANSCRIPT_ROLE_ASSISTANT = 3;
+}
+
+message TranscriptToolCall {
+  // Pairs the call with its result.
+  string call_id = 1;
+  string tool = 2;
+  google.protobuf.Struct input = 3;
+}
+
+message TranscriptToolResult {
+  string call_id = 1;
+  // Text output, truncated by the runner if large.
+  string output = 2;
+  bool is_error = 3;
+  bool truncated = 4;
+}
+
+// A runner or sidecar note: started, budget warning, egress refused, ...
+message TranscriptNote {
+  string text = 1;
+}

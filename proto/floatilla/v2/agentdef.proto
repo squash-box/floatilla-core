@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// The schema of an agent definition file in floatilla-agents
+// (agents/<kind>/agent.yaml). The YAML is read as the protojson form of this
+// message (field names in lowerCamelCase or snake_case).
+message AgentDefinition {
+  // For example "reviewer". Also the {agent_kind} in bus subjects.
+  string kind = 1;
+  string description = 2;
+  // Sandbox image, by digest or tag.
+  string image = 3;
+  Harness harness = 4;
+  Model model = 5;
+  // Path of the prompt template, relative to the definition's directory.
+  string prompt = 6;
+  // Skills installed in the sandbox, pinned, for example
+  // "mattpocock-skills/grilling@<sha>".
+  repeated string skills = 7;
+  // Tools the harness may use.
+  repeated string tools = 8;
+  // Which AgentResult field this kind produces, for example "reviewer".
+  string result = 9;
+  // Action verbs this kind may request, as bus subjects without the
+  // "actions." prefix, for example "github.comment". Enforced by the sidecar
+  // and again by the source.
+  repeated string allowed_actions = 10;
+  // Hosts the egress proxy lets through.
+  repeated string egress_allow = 11;
+  Budget budget = 12;
+  google.protobuf.Duration timeout = 13;
+  // Context the run receives. The reviewer sets exclude_coder_runs.
+  ContextPolicy context = 14;
+}
+
+enum Harness {
+  HARNESS_UNSPECIFIED = 0;
+  HARNESS_CLAUDE_AGENT_SDK = 1;
+  // Deterministic, for tests.
+  HARNESS_SCRIPTED = 2;
+}
+
+message Model {
+  // For example "anthropic".
+  string provider = 1;
+  // For example "claude-sonnet-5-5".
+  string id = 2;
+  // Passed to the harness as given.
+  google.protobuf.Struct settings = 3;
+}
+
+message Budget {
+  double max_cost_usd = 1;
+  int64 max_tokens = 2;
+  int32 max_turns = 3;
+}
+
+message ContextPolicy {
+  // Leave out prior code-worker, amender and ci-fixer runs (reviewer).
+  bool exclude_coder_runs = 1;
+  int64 max_bytes = 2;
+}

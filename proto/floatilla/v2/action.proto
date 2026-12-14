@@ -1,0 +1,235 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "floatilla/v2/common.proto";
+import "floatilla/v2/options.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// A command for a source, published by a rule (daemon) or on behalf of an
+// agent run (sidecar). The source checks env, ownership, the requester's
+// allow-list and the kill switches before executing it, then replies with an
+// action.completed or action.failed event carrying an ActionResult.
+// The bus subject comes from the args type (for example
+// "actions.github.comment").
+message ActionRequest {
+  // Deterministic: see docs/contract.md (event ID function). Also the
+  // Nats-Msg-Id, and carried in comment bodies so a redelivery never posts
+  // twice.
+  string action_id = 1;
+  Requester requester = 2;
+  string correlation_id = 3;
+  // ID of the event that caused this action.
+  string causation_id = 4;
+  uint32 hop = 5;
+  Env env = 6;
+  string deployment = 7;
+  string traceparent = 8;
+  google.protobuf.Timestamp requested_at = 9;
+  Preconditions preconditions = 10;
+
+  oneof args {
+    GithubComment github_comment = 100;
+    GithubReview github_review = 101;
+    GithubOpenPullRequest github_open_pull_request = 102;
+    GithubUpdatePullRequest github_update_pull_request = 103;
+    GithubRerunFailedJobs github_rerun_failed_jobs = 104;
+    GithubEnqueueMerge github_enqueue_merge = 105;
+    GithubCreateCheckRun github_create_check_run = 106;
+    PlaneComment plane_comment = 120;
+    PlaneTransition plane_transition = 121;
+    PlaneCreateSubissue plane_create_subissue = 122;
+    PlaneLink plane_link = 123;
+  }
+}
+
+// Who asked for the action. Exactly one of rule_id or run_id is set, and the
+// source checks the action against that requester's allow-list.
+message Requester {
+  // Set when a rule asked (daemon "do:" outcome).
+  string rule_id = 1;
+  string rule_version = 2;
+  // Set when an agent run asked (through its sidecar).
+  string run_id = 3;
+  string agent_kind = 4;
+  // Set when a human asked through the gateway (for example AnswerPrompt or
+  // a PR stage action). The action is recorded as an intervention.
+  string human_login = 5;
+}
+
+// Conditions the source checks before executing. A failed precondition is
+// an ActionResult with status ACTION_STATUS_PRECONDITION_FAILED.
+message Preconditions {
+  // Refuse if the PR head has moved (for example a push after approval).
+  string expected_head_sha = 1;
+}
+
+// --- GitHub ---
+
+message GithubComment {
+  option (bus_subject) = "actions.github.comment";
+  PullRequestRef pull_request = 1;
+  // Markdown. The source appends a hidden marker with the action_id.
+  string body = 2;
+}
+
+message GithubReview {
+  option (bus_subject) = "actions.github.review";
+  PullRequestRef pull_request = 1;
+  // The commit being reviewed; GitHub rejects the review if it is stale.
+  string commit_sha = 2;
+  GithubReviewEvent event = 3;
+  string body = 4;
+  repeated GithubReviewComment comments = 5;
+}
+
+enum GithubReviewEvent {
+  GITHUB_REVIEW_EVENT_UNSPECIFIED = 0;
+  GITHUB_REVIEW_EVENT_APPROVE = 1;
+  GITHUB_REVIEW_EVENT_REQUEST_CHANGES = 2;
+  GITHUB_REVIEW_EVENT_COMMENT = 3;
+}
+
+message GithubReviewComment {
+  string path = 1;
+  int32 line = 2;
+  // Optional, for multi-line comments.
+  int32 start_line = 3;
+  string body = 4;
+}
+
+// PRs are opened through this action, never through a raw API call from a
+// sandbox.
+message GithubOpenPullRequest {
+  option (bus_subject) = "actions.github.open_pull_request";
+  string repo = 1;
+  string head_branch = 2;
+  string base_branch = 3;
+  string title = 4;
+  string body = 5;
+  bool draft = 6;
+}
+
+// Only the fields that are set are changed.
+message GithubUpdatePullRequest {
+  option (bus_subject) = "actions.github.update_pull_request";
+  PullRequestRef pull_request = 1;
+  optional string title = 2;
+  optional string body = 3;
+  optional string base_branch = 4;
+}
+
+message GithubRerunFailedJobs {
+  option (bus_subject) = "actions.github.rerun_failed_jobs";
+  string repo = 1;
+  // The workflow run whose failed jobs are re-run.
+  int64 workflow_run_id = 2;
+  string head_sha = 3;
+}
+
+// Adds the PR to the merge queue (or enables auto-merge when the repo has
+// none), pinned with preconditions.expected_head_sha. Executed as
+// floatilla-merger.
+message GithubEnqueueMerge {
+  option (bus_subject) = "actions.github.enqueue_merge";
+  PullRequestRef pull_request = 1;
+}
+
+// Posts a check run, for example backtest results from the local stack.
+message GithubCreateCheckRun {
+  option (bus_subject) = "actions.github.create_check_run";
+  string repo = 1;
+  string head_sha = 2;
+  string name = 3;
+  CheckConclusion conclusion = 4;
+  string title = 5;
+  // Markdown.
+  string summary = 6;
+  string details_url = 7;
+}
+
+// --- Plane ---
+
+message PlaneComment {
+  option (bus_subject) = "actions.plane.comment";
+  TicketRef ticket = 1;
+  // HTML, newline-free between tags. The source appends a hidden marker with
+  // the action_id.
+  string body_html = 2;
+}
+
+message PlaneTransition {
+  option (bus_subject) = "actions.plane.transition";
+  TicketRef ticket = 1;
+  // State name, for example "In Progress" or "Needs you".
+  string to_state = 2;
+}
+
+message PlaneCreateSubissue {
+  option (bus_subject) = "actions.plane.create_subissue";
+  TicketRef parent = 1;
+  string title = 2;
+  string description_html = 3;
+}
+
+message PlaneLink {
+  option (bus_subject) = "actions.plane.link";
+  TicketRef ticket = 1;
+  string url = 2;
+  string title = 3;
+}
+
+// --- Results ---
+
+// The outcome of an ActionRequest, carried by action.completed and
+// action.failed events.
+message ActionResult {
+  string action_id = 1;
+  ActionStatus status = 2;
+  // Set when status is not ACTION_STATUS_COMPLETED.
+  string error = 3;
+  // True when the same request may succeed later (rate limit, 5xx).
+  bool retryable = 4;
+  // What the action created, when it created something.
+  oneof output {
+    // Comment ID (GitHub or Plane).
+    string comment_id = 10;
+    int64 review_id = 11;
+    PullRequestRef pull_request = 12;
+    int64 check_run_id = 13;
+    TicketRef ticket = 14;
+  }
+}
+
+enum ActionStatus {
+  ACTION_STATUS_UNSPECIFIED = 0;
+  ACTION_STATUS_COMPLETED = 1;
+  ACTION_STATUS_FAILED = 2;
+  // Refused before execution: env not prod, target not owned, requester not
+  // allowed, or a kill switch is on.
+  ACTION_STATUS_REFUSED = 3;
+  ACTION_STATUS_PRECONDITION_FAILED = 4;
+}
+
+// --- Token minting (request/reply, never a stream) ---
+
+// Sent by a sidecar on its run-scoped inbox to source-github. The reply is a
+// MintTokenResponse. Neither message is ever published to a stream.
+message MintTokenRequest {
+  string run_id = 1;
+  string repo = 2;
+}
+
+message MintTokenResponse {
+  // Short-lived installation token scoped to the one repo (contents and pull
+  // requests). Empty when refused.
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  // Set when refused.
+  string error = 3;
+  // How long the sidecar may cache it before asking again.
+  google.protobuf.Duration refresh_after = 4;
+}

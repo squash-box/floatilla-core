@@ -1,0 +1,406 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "floatilla/v2/action.proto";
+import "floatilla/v2/common.proto";
+import "floatilla/v2/options.proto";
+import "floatilla/v2/result.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// The envelope of every message on the SRC and AGENT streams.
+message Event {
+  // Deterministic (docs/contract.md, event ID function), so the same change
+  // seen twice gets the same ID. Also the Nats-Msg-Id.
+  string id = 1;
+  // github | plane | cli | schedule | floatilla | agent
+  string source = 2;
+  // The payload's type, which is the bus subject without its stream prefix
+  // and placeholders filled, for example "pull_request.opened" or
+  // "reviewer.completed".
+  string type = 3;
+  // Stable entity reference: "github:owner/repo#42", "plane:FLOAT-31",
+  // "run:<run_id>".
+  string subject = 4;
+  // The work item thread. Defaults to subject for source events with no link.
+  string correlation_id = 5;
+  // ID of the event that caused this one; empty for a source event.
+  string causation_id = 6;
+  Actor actor = 7;
+  google.protobuf.Timestamp occurred_at = 8;
+  // 0 for a source event from a human; +1 for each rule-caused step.
+  uint32 hop = 9;
+  Env env = 10;
+  // The deployment that owns and emitted the event.
+  string deployment = 11;
+  // W3C trace context. correlation_id is the trace; causation_id the parent span.
+  string traceparent = 12;
+  // The rule that caused this event, if any.
+  string rule_id = 13;
+  // Git SHA of the rules file.
+  string rule_version = 14;
+  // Set on agent events: the floatilla-agents commit of the definition.
+  string agent_version = 15;
+  // The original source payload, for debugging. Rules can't use it.
+  bytes raw = 16;
+
+  oneof payload {
+    GithubPullRequestOpened github_pull_request_opened = 100;
+    GithubPullRequestSynchronized github_pull_request_synchronized = 101;
+    GithubPullRequestReadyForReview github_pull_request_ready_for_review = 102;
+    GithubPullRequestClosed github_pull_request_closed = 103;
+    GithubReviewSubmitted github_review_submitted = 104;
+    GithubCheckSuiteCompleted github_check_suite_completed = 105;
+    GithubMergeQueueEntry github_merge_queue_entry = 106;
+    GithubSmokeRequested github_smoke_requested = 107;
+
+    PlaneCommentCreated plane_comment_created = 120;
+    PlaneIssueUpdated plane_issue_updated = 121;
+
+    CliDispatch cli_dispatch = 140;
+    CliHandoff cli_handoff = 141;
+    CliPrAction cli_pr_action = 142;
+
+    ScheduleTick schedule_tick = 160;
+
+    WorkItemStalled work_item_stalled = 180;
+    DivergenceDetected divergence_detected = 181;
+
+    AgentStarted agent_started = 200;
+    AgentProgress agent_progress = 201;
+    AgentCompleted agent_completed = 202;
+    AgentFailed agent_failed = 203;
+
+    ActionCompleted action_completed = 220;
+    ActionFailed action_failed = 221;
+  }
+}
+
+// --- GitHub ---
+
+// The state of a PR as the source saw it.
+message GithubPullRequest {
+  PullRequestRef ref = 1;
+  string title = 2;
+  string body = 3;
+  string author_login = 4;
+  string head_branch = 5;
+  string head_sha = 6;
+  string base_branch = 7;
+  bool draft = 8;
+  // From a fork, or from an account that isn't an org member. The default
+  // rules never run agents with tokens on untrusted PRs.
+  bool untrusted = 9;
+  // Opened by one of floatilla's apps, or adopted through a PR action.
+  bool floatilla_managed = 10;
+  repeated string labels = 11;
+}
+
+message GithubPullRequestOpened {
+  option (bus_subject) = "src.github.pull_request.opened";
+  GithubPullRequest pull_request = 1;
+}
+
+// New commits were pushed to the PR head.
+message GithubPullRequestSynchronized {
+  option (bus_subject) = "src.github.pull_request.synchronize";
+  GithubPullRequest pull_request = 1;
+  string before_sha = 2;
+}
+
+message GithubPullRequestReadyForReview {
+  option (bus_subject) = "src.github.pull_request.ready_for_review";
+  GithubPullRequest pull_request = 1;
+}
+
+// Closed, merged or not.
+message GithubPullRequestClosed {
+  option (bus_subject) = "src.github.pull_request.closed";
+  GithubPullRequest pull_request = 1;
+  bool merged = 2;
+  // Set when merged.
+  string merge_commit_sha = 3;
+}
+
+message GithubReviewSubmitted {
+  option (bus_subject) = "src.github.pull_request_review.submitted";
+  PullRequestRef pull_request = 1;
+  int64 review_id = 2;
+  GithubReviewState state = 3;
+  // Derived from the app that submitted the review. Only an approval with
+  // REVIEWER_ROLE_REVIEWER triggers a merge.
+  ReviewerRole reviewer_role = 4;
+  // The commit that was reviewed.
+  string commit_sha = 5;
+  string body = 6;
+}
+
+enum GithubReviewState {
+  GITHUB_REVIEW_STATE_UNSPECIFIED = 0;
+  GITHUB_REVIEW_STATE_APPROVED = 1;
+  GITHUB_REVIEW_STATE_CHANGES_REQUESTED = 2;
+  GITHUB_REVIEW_STATE_COMMENTED = 3;
+  GITHUB_REVIEW_STATE_DISMISSED = 4;
+}
+
+enum ReviewerRole {
+  REVIEWER_ROLE_UNSPECIFIED = 0;
+  // The floatilla-reviewer app.
+  REVIEWER_ROLE_REVIEWER = 1;
+  // A person.
+  REVIEWER_ROLE_HUMAN = 2;
+  // Any other app or bot.
+  REVIEWER_ROLE_OTHER = 3;
+}
+
+message GithubCheckSuiteCompleted {
+  option (bus_subject) = "src.github.check_suite.completed";
+  string repo = 1;
+  int64 check_suite_id = 2;
+  string head_sha = 3;
+  string head_branch = 4;
+  CheckConclusion conclusion = 5;
+  // The app that ran the suite, for example "github-actions".
+  string app = 6;
+  // PRs whose head is head_sha.
+  repeated PullRequestRef pull_requests = 7;
+  // Failed workflow runs, for rerun_failed_jobs and the ci-fixer's logs.
+  repeated int64 failed_workflow_run_ids = 8;
+}
+
+message GithubMergeQueueEntry {
+  option (bus_subject) = "src.github.merge_queue_entry.updated";
+  PullRequestRef pull_request = 1;
+  MergeQueueState state = 2;
+  // Why it left the queue, when it did (for example "checks failed").
+  string reason = 3;
+  string head_sha = 4;
+}
+
+enum MergeQueueState {
+  MERGE_QUEUE_STATE_UNSPECIFIED = 0;
+  MERGE_QUEUE_STATE_ENQUEUED = 1;
+  MERGE_QUEUE_STATE_DEQUEUED = 2;
+  MERGE_QUEUE_STATE_MERGED = 3;
+}
+
+// The smoke repo's scheduled workflow asked for a smoke run. Emitted only
+// when the actor is github-actions[bot] and the repo and workflow match the
+// configured smoke workflow.
+message GithubSmokeRequested {
+  option (bus_subject) = "src.github.smoke.requested";
+  string repo = 1;
+  // Workflow file, for example ".github/workflows/smoke.yml".
+  string workflow = 2;
+  int64 workflow_run_id = 3;
+  string ref = 4;
+}
+
+// --- Plane ---
+
+message PlaneCommentCreated {
+  option (bus_subject) = "src.plane.comment.created";
+  TicketRef ticket = 1;
+  string comment_id = 2;
+  string body_html = 3;
+  // Plain-text rendering of body_html.
+  string body_text = 4;
+  // Set when the comment answers a refiner round, matched by the hidden
+  // marker in the round's comment or by thread.
+  string reply_to_comment_id = 5;
+}
+
+message PlaneIssueUpdated {
+  option (bus_subject) = "src.plane.issue.updated";
+  TicketRef ticket = 1;
+  // Plane updated_at, RFC 3339; the revision for the event ID.
+  string revision = 2;
+  // Field names that changed, for example "state", "description", "labels".
+  repeated string changed_fields = 3;
+  // Set when the state changed.
+  string from_state = 4;
+  string to_state = 5;
+  string title = 6;
+  repeated string labels = 7;
+}
+
+// --- CLI (through the gateway) ---
+
+message CliDispatch {
+  option (bus_subject) = "src.cli.dispatch.requested";
+  TicketRef ticket = 1;
+  // "owner/name". Empty to use the ticket's target repo.
+  string repo = 2;
+  // Optional: resume from a checkpoint on this branch (M3 handoff).
+  string resume_from = 3;
+  string branch = 4;
+  // Free-text notes for the first run.
+  string notes = 5;
+}
+
+message CliHandoff {
+  option (bus_subject) = "src.cli.handoff.requested";
+  TicketRef ticket = 1;
+  string repo = 2;
+  string branch = 3;
+  string base = 4;
+  // The handoff checkpoint, drafted by the skill or the CLI and edited by
+  // the developer.
+  Checkpoint checkpoint = 5;
+  // Agent kind to continue with; empty for code-worker.
+  string target_agent_kind = 6;
+}
+
+// A PR stage action from the TUI. Every one is recorded as an intervention.
+message CliPrAction {
+  option (bus_subject) = "src.cli.pr_action.requested";
+  PullRequestRef pull_request = 1;
+  PrActionKind action = 2;
+  // For ADOPT: the ticket to link and the stage to enter at.
+  TicketRef ticket = 3;
+  Stage entry_stage = 4;
+  // For REQUEST_AMENDMENTS: extra notes for the amender.
+  string notes = 5;
+}
+
+enum PrActionKind {
+  PR_ACTION_KIND_UNSPECIFIED = 0;
+  PR_ACTION_KIND_ADOPT = 1;
+  PR_ACTION_KIND_HOLD = 2;
+  PR_ACTION_KIND_UNHOLD = 3;
+  PR_ACTION_KIND_REQUEST_REVIEW = 4;
+  PR_ACTION_KIND_REQUEST_AMENDMENTS = 5;
+  PR_ACTION_KIND_PROMOTE_DRAFT = 6;
+  PR_ACTION_KIND_ENQUEUE_MERGE = 7;
+  PR_ACTION_KIND_CLOSE = 8;
+  PR_ACTION_KIND_REVERT = 9;
+}
+
+// Where a work item is in its lifecycle (the TUI's stage track).
+enum Stage {
+  STAGE_UNSPECIFIED = 0;
+  STAGE_DISPATCHED = 1;
+  STAGE_READINESS = 2;
+  STAGE_REFINING = 3;
+  STAGE_CODING = 4;
+  STAGE_CI = 5;
+  STAGE_CI_FIXING = 6;
+  STAGE_REVIEW = 7;
+  STAGE_AMENDING = 8;
+  STAGE_MERGE_QUEUE = 9;
+  STAGE_MERGED = 10;
+  STAGE_DONE = 11;
+  STAGE_REVERTED = 12;
+}
+
+// --- Schedule ---
+
+message ScheduleTick {
+  option (bus_subject) = "src.schedule.tick.fired";
+  // Configured schedule name, for example "nightly".
+  string schedule = 1;
+  // The slot this tick is for (also the revision for the event ID).
+  google.protobuf.Timestamp slot = 2;
+}
+
+// --- Floatilla ---
+
+message WorkItemStalled {
+  option (bus_subject) = "src.floatilla.work_item.stalled";
+  Stage stage = 1;
+  StallReason reason = 2;
+  google.protobuf.Timestamp since = 3;
+  // The configured limit that was exceeded, in seconds (0 for CAP_REACHED).
+  int64 limit_seconds = 4;
+}
+
+enum StallReason {
+  STALL_REASON_UNSPECIFIED = 0;
+  STALL_REASON_NO_HEARTBEAT = 1;
+  STALL_REASON_NEEDS_YOU_TOO_LONG = 2;
+  STALL_REASON_IN_REVIEW_TOO_LONG = 3;
+  STALL_REASON_CAP_REACHED = 4;
+  STALL_REASON_CI_FIX_ATTEMPTS_EXHAUSTED = 5;
+  STALL_REASON_BUDGET_EXCEEDED = 6;
+}
+
+// Live behaviour of an agent kind has drifted from its baseline.
+message DivergenceDetected {
+  option (bus_subject) = "src.floatilla.divergence.detected";
+  string agent_kind = 1;
+  string agent_version = 2;
+  string metric = 3;
+  double baseline = 4;
+  double observed = 5;
+  // Object-store key of the full report.
+  string report_ref = 6;
+}
+
+// --- Agent lifecycle (published by the sidecar, or the launcher's watchdog) ---
+
+message AgentStarted {
+  option (bus_subject) = "agent.{agent_kind}.started";
+  string run_id = 1;
+  string agent_kind = 2;
+  // Sandbox image digest.
+  string image_digest = 3;
+}
+
+message AgentProgress {
+  option (bus_subject) = "agent.{agent_kind}.progress";
+  string run_id = 1;
+  string agent_kind = 2;
+  string message = 3;
+  // Optional checkpoint reached.
+  Checkpoint checkpoint = 4;
+}
+
+message AgentCompleted {
+  option (bus_subject) = "agent.{agent_kind}.completed";
+  string run_id = 1;
+  string agent_kind = 2;
+  AgentResult result = 3;
+  // Short summary for the context pack of later runs.
+  string summary = 4;
+  Usage usage = 5;
+  // Object-store key of the RunManifest.
+  string manifest_ref = 6;
+}
+
+message AgentFailed {
+  option (bus_subject) = "agent.{agent_kind}.failed";
+  string run_id = 1;
+  string agent_kind = 2;
+  FailureReason reason = 3;
+  string detail = 4;
+  Usage usage = 5;
+  string manifest_ref = 6;
+}
+
+enum FailureReason {
+  FAILURE_REASON_UNSPECIFIED = 0;
+  // Heartbeat went stale or the container died (watchdog).
+  FAILURE_REASON_LOST = 1;
+  // Past the definition's timeout (watchdog).
+  FAILURE_REASON_TIMEOUT = 2;
+  // The run reported an error.
+  FAILURE_REASON_ERROR = 3;
+  // Stopped through StopRun or a kill switch.
+  FAILURE_REASON_STOPPED = 4;
+  // Over its budget.
+  FAILURE_REASON_BUDGET = 5;
+}
+
+// --- Action outcomes (published by the source that executed the action) ---
+
+message ActionCompleted {
+  option (bus_subject) = "src.{source}.action.completed";
+  ActionResult result = 1;
+}
+
+message ActionFailed {
+  option (bus_subject) = "src.{source}.action.failed";
+  ActionResult result = 1;
+}

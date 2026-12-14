@@ -1,0 +1,259 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "floatilla/v2/common.proto";
+import "floatilla/v2/control.proto";
+import "floatilla/v2/event.proto";
+import "floatilla/v2/result.proto";
+import "floatilla/v2/run.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// The Connect API the CLI and TUI use. The CLI never talks to NATS.
+service GatewayService {
+  // Publishes src.cli.dispatch.requested.
+  rpc Dispatch(DispatchRequest) returns (DispatchResponse);
+  rpc ListWorkItems(ListWorkItemsRequest) returns (ListWorkItemsResponse);
+  rpc GetWorkItem(GetWorkItemRequest) returns (GetWorkItemResponse);
+  // Live events, optionally filtered. Replays from `since` first, if set.
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+  rpc StopRun(StopRunRequest) returns (StopRunResponse);
+  // Header data for the TUI: health, concurrency, pause, usage.
+  rpc GetStackStatus(GetStackStatusRequest) returns (GetStackStatusResponse);
+  // Plane ticket search for the dispatch dialog (through source-plane).
+  rpc SearchTickets(SearchTicketsRequest) returns (SearchTicketsResponse);
+  rpc GetTranscript(GetTranscriptRequest) returns (GetTranscriptResponse);
+  // Answers a refiner round: posts one Plane comment as the human (M2).
+  rpc AnswerPrompt(AnswerPromptRequest) returns (AnswerPromptResponse);
+  // A PR stage action; publishes src.cli.pr_action.requested (M2).
+  rpc PrAction(PrActionRequest) returns (PrActionResponse);
+  // Posts the checkpoint and dispatches with resume_from (M3).
+  rpc Handoff(HandoffRequest) returns (HandoffResponse);
+  rpc ListControls(ListControlsRequest) returns (ListControlsResponse);
+  rpc SetControl(SetControlRequest) returns (SetControlResponse);
+}
+
+message DispatchRequest {
+  CliDispatch dispatch = 1;
+}
+
+message DispatchResponse {
+  // The published event's ID; also the work item's correlation when new.
+  string event_id = 1;
+  string correlation_id = 2;
+}
+
+// --- Work items ---
+
+enum WorkItemStatus {
+  WORK_ITEM_STATUS_UNSPECIFIED = 0;
+  WORK_ITEM_STATUS_RUNNING = 1;
+  WORK_ITEM_STATUS_NEEDS_YOU = 2;
+  WORK_ITEM_STATUS_STALLED = 3;
+  WORK_ITEM_STATUS_FAILED = 4;
+  WORK_ITEM_STATUS_HELD = 5;
+  WORK_ITEM_STATUS_QUEUED = 6;
+  WORK_ITEM_STATUS_DONE = 7;
+}
+
+message WorkItem {
+  string correlation_id = 1;
+  TicketRef ticket = 2;
+  string title = 3;
+  string repo = 4;
+  repeated PullRequestRef pull_requests = 5;
+  Stage stage = 6;
+  WorkItemStatus status = 7;
+  google.protobuf.Timestamp stage_entered_at = 8;
+  // Agent kind of the run in progress, if any.
+  string active_agent_kind = 9;
+  string active_run_id = 10;
+  int32 review_cycle = 11;
+  int32 review_cycle_cap = 12;
+  Usage cost = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message ListWorkItemsRequest {
+  // Empty for all.
+  repeated WorkItemStatus statuses = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListWorkItemsResponse {
+  repeated WorkItem work_items = 1;
+  string next_page_token = 2;
+}
+
+message GetWorkItemRequest {
+  string correlation_id = 1;
+}
+
+message GetWorkItemResponse {
+  WorkItem work_item = 1;
+  repeated RunSummary runs = 2;
+  // Events on the correlation, oldest first.
+  repeated Event timeline = 3;
+  repeated Checkpoint checkpoints = 4;
+  repeated ReviewCycle review_cycles = 5;
+  // The latest refiner round while the item needs you.
+  RefinerRound pending_round = 6;
+}
+
+message RunSummary {
+  RunManifest manifest = 1;
+  AgentResult result = 2;
+  string summary = 3;
+}
+
+message ReviewCycle {
+  int32 cycle = 1;
+  string reviewer_run_id = 2;
+  ReviewerResult review = 3;
+  // Findings the amender resolved in this cycle.
+  repeated string resolved_finding_ids = 4;
+}
+
+// --- Events ---
+
+message WatchEventsRequest {
+  // NATS subject filters, for example "agent.>" or "src.github.>". Empty for
+  // everything the gateway exposes (src.>, agent.>).
+  repeated string subjects = 1;
+  // Only this work item.
+  string correlation_id = 2;
+  google.protobuf.Timestamp since = 3;
+}
+
+message WatchEventsResponse {
+  Event event = 1;
+  // The NATS subject it was published on.
+  string bus_subject = 2;
+}
+
+// --- Runs ---
+
+message StopRunRequest {
+  string run_id = 1;
+  string reason = 2;
+}
+
+message StopRunResponse {}
+
+message GetTranscriptRequest {
+  string run_id = 1;
+  // Resume after this seq (for paging); -1 or unset for the start.
+  int64 after_seq = 2;
+  int32 page_size = 3;
+}
+
+message GetTranscriptResponse {
+  repeated TranscriptEntry entries = 1;
+  // False when there are more entries after the last one returned.
+  bool complete = 2;
+}
+
+// --- Stack ---
+
+message GetStackStatusRequest {}
+
+message GetStackStatusResponse {
+  repeated ServiceHealth services = 1;
+  int32 runs_active = 2;
+  int32 runs_cap = 3;
+  int32 runs_queued = 4;
+  bool paused = 5;
+  // Subscription usage in the current window, estimated from the ledger.
+  Usage usage = 6;
+  google.protobuf.Timestamp usage_window_start = 7;
+}
+
+message ServiceHealth {
+  // For example "nats", "source-github", "launcher".
+  string name = 1;
+  bool healthy = 2;
+  string detail = 3;
+}
+
+// --- Tickets ---
+
+message SearchTicketsRequest {
+  // A key ("FLOAT-31") or free text.
+  string query = 1;
+  int32 limit = 2;
+}
+
+message SearchTicketsResponse {
+  repeated TicketSummary tickets = 1;
+}
+
+message TicketSummary {
+  TicketRef ref = 1;
+  string title = 2;
+  string state = 3;
+  repeated string labels = 4;
+}
+
+// --- Needs you ---
+
+message AnswerPromptRequest {
+  string correlation_id = 1;
+  // The round being answered (RefinerRound.comment_id).
+  string round_comment_id = 2;
+  repeated PromptAnswer answers = 3;
+}
+
+message PromptAnswer {
+  // RefinerQuestion.id.
+  string question_id = 1;
+  // True to take the recommended answer; otherwise answer is used.
+  bool accept_recommendation = 2;
+  string answer = 3;
+}
+
+message AnswerPromptResponse {
+  string action_id = 1;
+}
+
+// --- PR stage control ---
+
+message PrActionRequest {
+  CliPrAction action = 1;
+}
+
+message PrActionResponse {
+  // Empty when refused.
+  string event_id = 1;
+  // Why the action isn't allowed from the PR's current stage.
+  string refused_reason = 2;
+}
+
+// --- Handoff ---
+
+message HandoffRequest {
+  CliHandoff handoff = 1;
+}
+
+message HandoffResponse {
+  string event_id = 1;
+}
+
+// --- Control ---
+
+message ListControlsRequest {}
+
+message ListControlsResponse {
+  repeated ControlSetting settings = 1;
+}
+
+message SetControlRequest {
+  // key and one value; set_by and set_at are filled by the gateway.
+  ControlSetting setting = 1;
+}
+
+message SetControlResponse {
+  ControlSetting setting = 1;
+}

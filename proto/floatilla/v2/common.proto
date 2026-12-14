@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+// Where an event or action belongs. Sources execute actions only for
+// ENV_PROD; lab and shadow traffic is published under the "lab." prefix.
+enum Env {
+  ENV_UNSPECIFIED = 0;
+  ENV_PROD = 1;
+  ENV_LAB = 2;
+  ENV_SHADOW = 3;
+}
+
+enum ActorKind {
+  ACTOR_KIND_UNSPECIFIED = 0;
+  // A person (GitHub user, Plane member, the developer at the CLI).
+  ACTOR_KIND_HUMAN = 1;
+  // A bot that is not floatilla (for example dependabot, github-actions[bot]).
+  ACTOR_KIND_BOT = 2;
+  // Floatilla itself: one of its GitHub Apps, its Plane identity, a rule or an agent.
+  ACTOR_KIND_FLOATILLA = 3;
+}
+
+// Who caused an event.
+message Actor {
+  ActorKind kind = 1;
+  // Login or handle in the source system, for example "squash-box" or
+  // "floatilla-reviewer[bot]".
+  string login = 2;
+  // GitHub App slug when the actor is an app, for example "floatilla-reviewer".
+  string app = 3;
+}
+
+// A pull request reference.
+message PullRequestRef {
+  // "owner/name".
+  string repo = 1;
+  int64 number = 2;
+  string url = 3;
+}
+
+// A Plane work item reference.
+message TicketRef {
+  // Human key, for example "FLOAT-31".
+  string key = 1;
+  // Plane work item UUID.
+  string id = 2;
+  // Plane project identifier, for example "FLOAT".
+  string project = 3;
+  string url = 4;
+}
+
+// What a run or action cost. Subscription usage has no real price, so its
+// cost is an estimate.
+message Usage {
+  int64 input_tokens = 1;
+  int64 output_tokens = 2;
+  int64 cache_read_tokens = 3;
+  int64 cache_write_tokens = 4;
+  double cost_usd = 5;
+  // True when cost_usd is an estimate (subscription usage).
+  bool cost_estimated = 6;
+}
+
+// Shared by check runs and check suites.
+enum CheckConclusion {
+  CHECK_CONCLUSION_UNSPECIFIED = 0;
+  CHECK_CONCLUSION_SUCCESS = 1;
+  CHECK_CONCLUSION_FAILURE = 2;
+  CHECK_CONCLUSION_NEUTRAL = 3;
+  CHECK_CONCLUSION_CANCELLED = 4;
+  CHECK_CONCLUSION_TIMED_OUT = 5;
+  CHECK_CONCLUSION_ACTION_REQUIRED = 6;
+  CHECK_CONCLUSION_SKIPPED = 7;
+  CHECK_CONCLUSION_STALE = 8;
+}

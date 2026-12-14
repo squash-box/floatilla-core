@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package floatilla.v2;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
+
+extend google.protobuf.MessageOptions {
+  // The NATS subject a message of this type is published on, as a template.
+  // Placeholders in braces are filled from the message or its envelope:
+  //   {agent_kind}  the agent kind, for example "reviewer"
+  //   {source}      the source that executed an action: "github" or "plane"
+  // Lab and shadow traffic is published under the "lab." prefix
+  // (for example "lab.agent.reviewer.completed"); the template never
+  // includes it. Every event payload, action argument type and RunRequest
+  // declares this; a test fails if one is missing. See docs/contract.md.
+  string bus_subject = 51001;
+}
