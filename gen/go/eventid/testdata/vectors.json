@@ -70,5 +70,21 @@
     "revision": "2026-12-14T00:00:00Z",
     "change": "comment.created:naïve ✓",
     "id": "d2596a5d075e4c2e626c54cc7a576c60"
+  },
+  {
+    "name": "plane issue updated keeps fractional seconds",
+    "source": "plane",
+    "entity": "plane:FLOAT-31",
+    "revision": "2026-12-14T18:00:15.120Z",
+    "change": "issue.updated",
+    "id": "e6bf8917956e67586ae0dc6ccd4f37f0"
+  },
+  {
+    "name": "a second update in the same second differs",
+    "source": "plane",
+    "entity": "plane:FLOAT-31",
+    "revision": "2026-12-14T18:00:15.500Z",
+    "change": "issue.updated",
+    "id": "0a1fda4c5aafd23bdf35834f9d0ac043"
   }
 ]

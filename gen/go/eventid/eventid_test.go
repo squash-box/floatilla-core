@@ -3,7 +3,12 @@ package eventid
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
+	"time"
+
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type vector struct {
@@ -39,6 +44,40 @@ func TestVectors(t *testing.T) {
 				t.Fatalf("New() = %s, want %s", got, v.ID)
 			}
 		})
+	}
+}
+
+func TestTimestampIsCanonical(t *testing.T) {
+	paris := time.FixedZone("CET", 3600)
+	for _, c := range []struct {
+		in   time.Time
+		want string
+	}{
+		{time.Date(2026, 12, 14, 18, 0, 15, 0, time.UTC), "2026-12-14T18:00:15Z"},
+		{time.Date(2026, 12, 14, 19, 0, 15, 0, paris), "2026-12-14T18:00:15Z"},
+		{time.Date(2026, 12, 14, 18, 0, 15, 120_000_000, time.UTC), "2026-12-14T18:00:15.120Z"},
+		{time.Date(2026, 12, 14, 18, 0, 15, 120_500_000, time.UTC), "2026-12-14T18:00:15.120500Z"},
+		{time.Date(2026, 12, 14, 18, 0, 15, 1, time.UTC), "2026-12-14T18:00:15.000000001Z"},
+	} {
+		if got := Timestamp(c.in); got != c.want {
+			t.Errorf("Timestamp(%v) = %s, want %s", c.in, got, c.want)
+		}
+	}
+}
+
+// Timestamp is exactly what protojson writes for a google.protobuf.Timestamp.
+func TestTimestampMatchesProtojson(t *testing.T) {
+	base := time.Date(2026, 12, 14, 18, 0, 15, 0, time.UTC)
+	for _, ns := range []int{0, 1, 10, 999, 1000, 120_000, 1_000_000, 120_000_000, 123_456_789, 500_000_000, 999_999_999} {
+		in := base.Add(time.Duration(ns))
+		b, err := protojson.Marshal(timestamppb.New(in))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := strings.Trim(string(b), `"`)
+		if got := Timestamp(in); got != want {
+			t.Errorf("Timestamp(+%dns) = %s, protojson gives %s", ns, got, want)
+		}
 	}
 }
 
