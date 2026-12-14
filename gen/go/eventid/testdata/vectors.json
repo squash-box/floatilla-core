@@ -1,0 +1,74 @@
+[
+  {
+    "name": "github pull request opened",
+    "source": "github",
+    "entity": "github:squash-box/floatilla-core#42",
+    "revision": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+    "change": "pull_request.opened",
+    "id": "7d961c41c2a238ce5aa02f3c9d2524ea"
+  },
+  {
+    "name": "same change seen by reconcile gives the same ID",
+    "source": "github",
+    "entity": "github:squash-box/floatilla-core#42",
+    "revision": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+    "change": "pull_request.opened",
+    "id": "7d961c41c2a238ce5aa02f3c9d2524ea"
+  },
+  {
+    "name": "review submitted",
+    "source": "github",
+    "entity": "github:squash-box/floatilla-core#42",
+    "revision": "review:2390117711",
+    "change": "pull_request_review.submitted",
+    "id": "a37ed0c700332627f0edddd7d13897f0"
+  },
+  {
+    "name": "plane comment created",
+    "source": "plane",
+    "entity": "plane:FLOAT-31",
+    "revision": "comment:731aa403-ef6b-44f1-8992-836cd0ea3f87",
+    "change": "comment.created",
+    "id": "0c589719a0d7421d84ebbd7fe2ddf5d2"
+  },
+  {
+    "name": "plane issue updated uses updated_at as revision",
+    "source": "plane",
+    "entity": "plane:FLOAT-31",
+    "revision": "2026-12-14T18:00:15Z",
+    "change": "issue.updated",
+    "id": "d0e99e03b610865f9d1e20ec1c4341ca"
+  },
+  {
+    "name": "empty revision is allowed",
+    "source": "cli",
+    "entity": "plane:FLOAT-31",
+    "revision": "",
+    "change": "dispatch.requested",
+    "id": "92b73e9a6c07973f01840fe1c3972ab0"
+  },
+  {
+    "name": "field boundaries matter (ab|c)",
+    "source": "github",
+    "entity": "ab",
+    "revision": "c",
+    "change": "x",
+    "id": "a1be00482f1af65e188ddc3809a434fb"
+  },
+  {
+    "name": "field boundaries matter (a|bc)",
+    "source": "github",
+    "entity": "a",
+    "revision": "bc",
+    "change": "x",
+    "id": "48984a171d2d2b9f6d5537d02155d770"
+  },
+  {
+    "name": "non-ASCII is hashed as UTF-8",
+    "source": "plane",
+    "entity": "plane:FLOAT-7",
+    "revision": "2026-12-14T00:00:00Z",
+    "change": "comment.created:naïve ✓",
+    "id": "d2596a5d075e4c2e626c54cc7a576c60"
+  }
+]
