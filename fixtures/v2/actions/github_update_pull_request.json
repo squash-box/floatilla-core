@@ -1,0 +1,22 @@
+{
+  "actionId": "7fef13ff14829b036e3e1c7466aedb05",
+  "requester": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "code-worker"
+  },
+  "correlationId": "plane:FLOAT-31",
+  "causationId": "ecdd9a32aa8e1a0b57ef73adc2b19968",
+  "hop": 2,
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "requestedAt": "2026-12-14T18:05:00Z",
+  "githubUpdatePullRequest": {
+    "pullRequest": {
+      "repo": "squash-box/floatilla-core",
+      "number": "42",
+      "url": "https://github.com/squash-box/floatilla-core/pull/42"
+    },
+    "body": "Closes FLOAT-31. Updated after review."
+  }
+}

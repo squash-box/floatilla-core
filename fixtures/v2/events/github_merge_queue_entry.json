@@ -1,0 +1,25 @@
+{
+  "id": "a88529194ff4e9a7dbc1eb521aaca7ce",
+  "source": "github",
+  "type": "merge_queue_entry.updated",
+  "subject": "github:squash-box/floatilla-core#42",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla-merger[bot]",
+    "app": "floatilla-merger"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "githubMergeQueueEntry": {
+    "pullRequest": {
+      "repo": "squash-box/floatilla-core",
+      "number": "42",
+      "url": "https://github.com/squash-box/floatilla-core/pull/42"
+    },
+    "state": "MERGE_QUEUE_STATE_ENQUEUED",
+    "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c"
+  }
+}

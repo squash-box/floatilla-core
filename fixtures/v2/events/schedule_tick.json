@@ -1,0 +1,19 @@
+{
+  "id": "3fab5ec668f91d69cf7185a4515a6b22",
+  "source": "schedule",
+  "type": "tick.fired",
+  "subject": "schedule:nightly",
+  "correlationId": "schedule:nightly",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "scheduleTick": {
+    "schedule": "nightly",
+    "slot": "2026-12-15T02:00:00Z"
+  }
+}

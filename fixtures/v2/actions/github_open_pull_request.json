@@ -1,0 +1,22 @@
+{
+  "actionId": "011dffcd8fcc5d6e664792d5271fe57c",
+  "requester": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "code-worker"
+  },
+  "correlationId": "plane:FLOAT-31",
+  "causationId": "ecdd9a32aa8e1a0b57ef73adc2b19968",
+  "hop": 2,
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "requestedAt": "2026-12-14T18:05:00Z",
+  "githubOpenPullRequest": {
+    "repo": "squash-box/floatilla-core",
+    "headBranch": "FLOAT-31/reset-v2-skeleton",
+    "baseBranch": "main",
+    "title": "[FLOAT-31] Reset main to the v2 skeleton",
+    "body": "Closes FLOAT-31.",
+    "draft": true
+  }
+}

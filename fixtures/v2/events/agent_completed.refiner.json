@@ -1,0 +1,54 @@
+{
+  "id": "67e2aa571b17377fd0f15aa0fcce2cfb",
+  "source": "agent",
+  "type": "refiner.completed",
+  "subject": "run:4c8bdd9cf332837836508360bcefd8b5",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "hop": 1,
+  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "ruleId": "dispatch-to-code-worker",
+  "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+  "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
+  "agentCompleted": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "refiner",
+    "result": {
+      "refiner": {
+        "waiting": {
+          "round": 1,
+          "commentId": "8e1d2c3b-4a5f-6789-abcd-ef0123456789",
+          "questions": [
+            {
+              "id": "q1",
+              "question": "Which repos does the reset cover?",
+              "recommendedAnswer": "floatilla-core only.",
+              "context": "The other repos are new and empty."
+            },
+            {
+              "id": "q2",
+              "question": "Keep the old agent/* branches?",
+              "recommendedAnswer": "Yes, leave them."
+            }
+          ]
+        }
+      }
+    },
+    "summary": "Fixture for the refiner result.",
+    "usage": {
+      "inputTokens": "182340",
+      "outputTokens": "20411",
+      "cacheReadTokens": "901223",
+      "costUsd": 3.42,
+      "costEstimated": true
+    },
+    "manifestRef": "runs/4c8bdd9cf332837836508360bcefd8b5/manifest.json"
+  }
+}

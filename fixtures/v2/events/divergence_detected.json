@@ -1,0 +1,23 @@
+{
+  "id": "c8d75044ef50185f73cbbb1413889d31",
+  "source": "floatilla",
+  "type": "divergence.detected",
+  "subject": "agent_kind:reviewer",
+  "correlationId": "agent_kind:reviewer",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "divergenceDetected": {
+    "agentKind": "reviewer",
+    "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
+    "metric": "approve_then_revert_rate",
+    "baseline": 0.02,
+    "observed": 0.11,
+    "reportRef": "reports/divergence/reviewer/2026-12-14.json"
+  }
+}

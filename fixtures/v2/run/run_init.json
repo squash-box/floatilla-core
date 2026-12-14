@@ -1,0 +1,187 @@
+{
+  "request": {
+    "runId": "89d918ca92911b0de002d5a53f7d62cb",
+    "agentKind": "refiner",
+    "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
+    "trigger": {
+      "id": "92b73e9a6c07973f01840fe1c3972ab0",
+      "source": "cli",
+      "type": "dispatch.requested",
+      "subject": "plane:FLOAT-31",
+      "correlationId": "plane:FLOAT-31",
+      "actor": {
+        "kind": "ACTOR_KIND_HUMAN",
+        "login": "squash-box"
+      },
+      "occurredAt": "2026-12-14T18:00:00Z",
+      "env": "ENV_PROD",
+      "deployment": "local-squashtop",
+      "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+      "cliDispatch": {
+        "ticket": {
+          "key": "FLOAT-31",
+          "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+          "project": "FLOAT",
+          "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+        },
+        "repo": "squash-box/floatilla-core",
+        "notes": "Start with the Makefile."
+      }
+    },
+    "ruleId": "dispatch-to-code-worker",
+    "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+    "idempotencyKey": "plane:FLOAT-31:refine:92b73e9a6c07973f01840fe1c3972ab0",
+    "correlationId": "plane:FLOAT-31",
+    "hop": 1,
+    "env": "ENV_PROD",
+    "deployment": "local-squashtop",
+    "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    "requestedAt": "2026-12-14T18:00:01Z",
+    "args": {
+      "round": "1"
+    }
+  },
+  "definition": {
+    "kind": "refiner",
+    "description": "Grills the ticket until it meets the definition of ready.",
+    "image": "ghcr.io/squash-box/floatilla-sandbox@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "harness": "HARNESS_CLAUDE_AGENT_SDK",
+    "model": {
+      "provider": "anthropic",
+      "id": "claude-opus-5-5",
+      "settings": {
+        "effort": "high"
+      }
+    },
+    "prompt": "prompt.md",
+    "skills": [
+      "mattpocock-skills/grilling@1.3.1",
+      "mattpocock-skills/to-tickets@1.3.1"
+    ],
+    "tools": [
+      "Read",
+      "Grep"
+    ],
+    "result": "refiner",
+    "allowedActions": [
+      "plane.comment"
+    ],
+    "egressAllow": [
+      "api.anthropic.com"
+    ],
+    "budget": {
+      "maxCostUsd": 2,
+      "maxTurns": 40
+    },
+    "timeout": "1800s",
+    "context": {
+      "maxBytes": "200000"
+    }
+  },
+  "context": {
+    "ticket": {
+      "ref": {
+        "key": "FLOAT-31",
+        "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+        "project": "FLOAT",
+        "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+      },
+      "title": "[core] Tag the POC and reset main to a v2 skeleton with CI",
+      "descriptionHtml": "<p>Reset main.</p>",
+      "state": "In Progress",
+      "labels": [
+        "desk:core"
+      ],
+      "revision": "2026-12-14T18:00:15Z"
+    },
+    "pullRequests": [
+      {
+        "pullRequest": {
+          "ref": {
+            "repo": "squash-box/floatilla-core",
+            "number": "42",
+            "url": "https://github.com/squash-box/floatilla-core/pull/42"
+          },
+          "title": "[FLOAT-31] Reset main to the v2 skeleton",
+          "body": "Closes FLOAT-31.",
+          "authorLogin": "floatilla-coder[bot]",
+          "headBranch": "FLOAT-31/reset-v2-skeleton",
+          "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+          "baseBranch": "main",
+          "floatillaManaged": true,
+          "labels": [
+            "floatilla"
+          ]
+        },
+        "ci": "CHECK_CONCLUSION_SUCCESS",
+        "openFindings": [
+          {
+            "id": "f1",
+            "severity": "FINDING_SEVERITY_MAJOR",
+            "location": {
+              "path": "Makefile",
+              "startLine": 12,
+              "endLine": 14
+            },
+            "title": "fmt-check ignores generated code",
+            "recommendation": "Run gofmt over gen/go as well.",
+            "patch": "--- a/Makefile\n+++ b/Makefile\n@@\n-\tgofmt -l .\n+\tgofmt -l . gen/go\n",
+            "occurrenceCount": 1
+          }
+        ]
+      }
+    ],
+    "priorRuns": [
+      {
+        "runId": "4c8bdd9cf332837836508360bcefd8b5",
+        "agentKind": "story-readiness",
+        "endedAt": "2026-12-14T17:59:00Z",
+        "outcome": "RUN_OUTCOME_COMPLETED",
+        "summary": "Not ready: acceptance criteria not testable.",
+        "result": {
+          "readiness": {
+            "verdict": "READINESS_VERDICT_NOT_READY",
+            "failedCriteria": [
+              "testable-acceptance-criteria"
+            ],
+            "notes": "The acceptance criteria can't be checked as written."
+          }
+        }
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "c0ffee00-1111-2222-3333-444455556666",
+        "step": "tests green for the skeleton",
+        "done": [
+          "removed src/",
+          "added go.mod and Makefile"
+        ],
+        "decisions": [
+          "module at repo root"
+        ],
+        "next": [
+          "open the PR"
+        ],
+        "branch": "FLOAT-31/reset-v2-skeleton",
+        "sha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c"
+      }
+    ],
+    "sizeLimitBytes": "200000"
+  },
+  "definitionOfReady": {
+    "version": "sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+    "criteria": [
+      {
+        "id": "problem-statement",
+        "title": "Problem statement",
+        "description": "Says what is wrong or missing and for whom."
+      },
+      {
+        "id": "testable-acceptance-criteria",
+        "title": "Testable acceptance criteria",
+        "description": "Each criterion can be checked by a test or a demo."
+      }
+    ]
+  }
+}

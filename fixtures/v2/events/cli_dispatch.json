@@ -1,0 +1,25 @@
+{
+  "id": "92b73e9a6c07973f01840fe1c3972ab0",
+  "source": "cli",
+  "type": "dispatch.requested",
+  "subject": "plane:FLOAT-31",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_HUMAN",
+    "login": "squash-box"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "cliDispatch": {
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "repo": "squash-box/floatilla-core",
+    "notes": "Start with the Makefile."
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "d0e99e03b610865f9d1e20ec1c4341ca",
+  "source": "plane",
+  "type": "issue.updated",
+  "subject": "plane:FLOAT-31",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "hop": 1,
+  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "ruleId": "dispatch-to-code-worker",
+  "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+  "planeIssueUpdated": {
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "revision": "2026-12-14T18:00:15Z",
+    "changedFields": [
+      "state"
+    ],
+    "fromState": "Todo",
+    "toState": "In Progress",
+    "title": "[core] Tag the POC and reset main to a v2 skeleton with CI",
+    "labels": [
+      "desk:core",
+      "ready-for-agent"
+    ]
+  }
+}

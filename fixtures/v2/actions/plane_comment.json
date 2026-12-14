@@ -1,0 +1,23 @@
+{
+  "actionId": "54ee5948dcd42f75c0c7532daa4f66fd",
+  "requester": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "refiner"
+  },
+  "correlationId": "plane:FLOAT-31",
+  "causationId": "ecdd9a32aa8e1a0b57ef73adc2b19968",
+  "hop": 2,
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "requestedAt": "2026-12-14T18:05:00Z",
+  "planeComment": {
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "bodyHtml": "<p><strong>Q1.</strong> Which repos does the reset cover? <em>Recommended:</em> floatilla-core only.</p>"
+  }
+}

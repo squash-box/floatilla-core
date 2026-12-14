@@ -1,0 +1,31 @@
+{
+  "runId": "4c8bdd9cf332837836508360bcefd8b5",
+  "agentKind": "code-worker",
+  "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
+  "inputEventId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "ruleId": "dispatch-to-code-worker",
+  "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+  "correlationId": "plane:FLOAT-31",
+  "env": "ENV_PROD",
+  "harness": "claude-agent-sdk",
+  "modelId": "claude-opus-5-5",
+  "modelSettings": {
+    "effort": "high",
+    "maxTurns": 80
+  },
+  "imageDigest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "repo": "squash-box/floatilla-core",
+  "baseSha": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+  "startedAt": "2026-12-14T18:00:05Z",
+  "endedAt": "2026-12-14T18:41:10Z",
+  "outcome": "RUN_OUTCOME_COMPLETED",
+  "usage": {
+    "inputTokens": "182340",
+    "outputTokens": "20411",
+    "cacheReadTokens": "901223",
+    "costUsd": 3.42,
+    "costEstimated": true
+  },
+  "transcriptRef": "runs/4c8bdd9cf332837836508360bcefd8b5/transcript.jsonl",
+  "toolRecordingRef": "runs/4c8bdd9cf332837836508360bcefd8b5/tools.jsonl"
+}

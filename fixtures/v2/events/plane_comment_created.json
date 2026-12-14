@@ -1,0 +1,27 @@
+{
+  "id": "0c589719a0d7421d84ebbd7fe2ddf5d2",
+  "source": "plane",
+  "type": "comment.created",
+  "subject": "plane:FLOAT-31",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_HUMAN",
+    "login": "squash-box"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "planeCommentCreated": {
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "commentId": "731aa403-ef6b-44f1-8992-836cd0ea3f87",
+    "bodyHtml": "<p>q1: floatilla-core only. q2: yes.</p>",
+    "bodyText": "q1: floatilla-core only. q2: yes.",
+    "replyToCommentId": "8e1d2c3b-4a5f-6789-abcd-ef0123456789"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "b82917625d49582d2f4b9eb0891bedcf",
+  "source": "github",
+  "type": "check_suite.completed",
+  "subject": "github:squash-box/floatilla-core#42",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_BOT",
+    "login": "github-actions[bot]",
+    "app": "github-actions"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "githubCheckSuiteCompleted": {
+    "repo": "squash-box/floatilla-core",
+    "checkSuiteId": "31415926535",
+    "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+    "headBranch": "FLOAT-31/reset-v2-skeleton",
+    "conclusion": "CHECK_CONCLUSION_FAILURE",
+    "app": "github-actions",
+    "pullRequests": [
+      {
+        "repo": "squash-box/floatilla-core",
+        "number": "42",
+        "url": "https://github.com/squash-box/floatilla-core/pull/42"
+      }
+    ],
+    "failedWorkflowRunIds": [
+      "49354506080"
+    ]
+  }
+}

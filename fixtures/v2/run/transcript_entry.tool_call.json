@@ -1,0 +1,12 @@
+{
+  "runId": "4c8bdd9cf332837836508360bcefd8b5",
+  "seq": "2",
+  "at": "2026-12-14T18:00:08Z",
+  "toolCall": {
+    "callId": "toolu_01",
+    "tool": "Read",
+    "input": {
+      "file_path": "Makefile"
+    }
+  }
+}

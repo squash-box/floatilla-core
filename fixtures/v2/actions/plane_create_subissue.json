@@ -1,0 +1,24 @@
+{
+  "actionId": "0f79512909ef365d3376ac258f55b8d0",
+  "requester": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "refiner"
+  },
+  "correlationId": "plane:FLOAT-31",
+  "causationId": "ecdd9a32aa8e1a0b57ef73adc2b19968",
+  "hop": 2,
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "requestedAt": "2026-12-14T18:05:00Z",
+  "planeCreateSubissue": {
+    "parent": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "title": "Follow-up: SHA-pin CI actions",
+    "descriptionHtml": "<p>Deferred from review of FLOAT-31.</p>"
+  }
+}

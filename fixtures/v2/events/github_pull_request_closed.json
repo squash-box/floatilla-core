@@ -1,0 +1,37 @@
+{
+  "id": "e2b747c00b3d225c0d41b9a0b841c756",
+  "source": "github",
+  "type": "pull_request.closed",
+  "subject": "github:squash-box/floatilla-core#42",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla-merger[bot]",
+    "app": "floatilla-merger"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "githubPullRequestClosed": {
+    "pullRequest": {
+      "ref": {
+        "repo": "squash-box/floatilla-core",
+        "number": "42",
+        "url": "https://github.com/squash-box/floatilla-core/pull/42"
+      },
+      "title": "[FLOAT-31] Reset main to the v2 skeleton",
+      "body": "Closes FLOAT-31.",
+      "authorLogin": "floatilla-coder[bot]",
+      "headBranch": "FLOAT-31/reset-v2-skeleton",
+      "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+      "baseBranch": "main",
+      "floatillaManaged": true,
+      "labels": [
+        "floatilla"
+      ]
+    },
+    "merged": true,
+    "mergeCommitSha": "9b8a7c6d5e4f30211a2b3c4d5e6f708192a3b4c5"
+  }
+}

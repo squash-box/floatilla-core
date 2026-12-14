@@ -1,0 +1,19 @@
+{
+  "actionId": "0e56cad4e65c7903b00cc17257125fdf",
+  "requester": {
+    "ruleId": "ci-red-rerun-once",
+    "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe"
+  },
+  "correlationId": "plane:FLOAT-31",
+  "causationId": "ecdd9a32aa8e1a0b57ef73adc2b19968",
+  "hop": 2,
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "requestedAt": "2026-12-14T18:05:00Z",
+  "githubRerunFailedJobs": {
+    "repo": "squash-box/floatilla-core",
+    "workflowRunId": "49354506080",
+    "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c"
+  }
+}

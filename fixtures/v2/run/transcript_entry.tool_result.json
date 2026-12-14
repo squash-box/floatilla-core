@@ -1,0 +1,11 @@
+{
+  "runId": "4c8bdd9cf332837836508360bcefd8b5",
+  "seq": "3",
+  "at": "2026-12-14T18:00:08Z",
+  "toolResult": {
+    "callId": "toolu_01",
+    "output": "# floatilla-core: run from the repo root.\n",
+    "truncated": true
+  },
+  "redacted": true
+}

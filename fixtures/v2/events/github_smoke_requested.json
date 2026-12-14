@@ -1,0 +1,22 @@
+{
+  "id": "81dc31f5ccc80e0c101bd46db509325a",
+  "source": "github",
+  "type": "smoke.requested",
+  "subject": "github:squash-box/floatilla-smoke",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_BOT",
+    "login": "github-actions[bot]",
+    "app": "github-actions"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "githubSmokeRequested": {
+    "repo": "squash-box/floatilla-smoke",
+    "workflow": ".github/workflows/smoke.yml",
+    "workflowRunId": "49360000001",
+    "ref": "main"
+  }
+}

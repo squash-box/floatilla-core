@@ -1,0 +1,30 @@
+{
+  "id": "239c5c01d5b16ad18f76413da97daba1",
+  "source": "cli",
+  "type": "pr_action.requested",
+  "subject": "github:squash-box/floatilla-core#57",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_HUMAN",
+    "login": "squash-box"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "cliPrAction": {
+    "pullRequest": {
+      "repo": "squash-box/floatilla-core",
+      "number": "57",
+      "url": "https://github.com/squash-box/floatilla-core/pull/57"
+    },
+    "action": "PR_ACTION_KIND_ADOPT",
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "entryStage": "STAGE_REVIEW"
+  }
+}

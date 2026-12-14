@@ -1,0 +1,21 @@
+{
+  "id": "e8f7eab190bae559b78a2f0bf453bf3a",
+  "source": "floatilla",
+  "type": "work_item.stalled",
+  "subject": "plane:FLOAT-31",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "workItemStalled": {
+    "stage": "STAGE_REVIEW",
+    "reason": "STALL_REASON_IN_REVIEW_TOO_LONG",
+    "since": "2026-12-14T10:00:00Z",
+    "limitSeconds": "21600"
+  }
+}

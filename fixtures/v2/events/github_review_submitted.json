@@ -1,0 +1,28 @@
+{
+  "id": "a37ed0c700332627f0edddd7d13897f0",
+  "source": "github",
+  "type": "pull_request_review.submitted",
+  "subject": "github:squash-box/floatilla-core#42",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla-reviewer[bot]",
+    "app": "floatilla-reviewer"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "githubReviewSubmitted": {
+    "pullRequest": {
+      "repo": "squash-box/floatilla-core",
+      "number": "42",
+      "url": "https://github.com/squash-box/floatilla-core/pull/42"
+    },
+    "reviewId": "2390117711",
+    "state": "GITHUB_REVIEW_STATE_CHANGES_REQUESTED",
+    "reviewerRole": "REVIEWER_ROLE_REVIEWER",
+    "commitSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+    "body": "One major finding."
+  }
+}

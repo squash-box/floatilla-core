@@ -1,0 +1,60 @@
+{
+  "id": "7b8a8a9d35497f6b155ee905af7e0b98",
+  "source": "agent",
+  "type": "code-worker.completed",
+  "subject": "run:4c8bdd9cf332837836508360bcefd8b5",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_FLOATILLA",
+    "login": "floatilla"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "hop": 1,
+  "causationId": "92b73e9a6c07973f01840fe1c3972ab0",
+  "ruleId": "dispatch-to-code-worker",
+  "ruleVersion": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+  "agentVersion": "5d41402abc4b2a76b9719d911017c592ae1c4d10",
+  "agentCompleted": {
+    "runId": "4c8bdd9cf332837836508360bcefd8b5",
+    "agentKind": "code-worker",
+    "result": {
+      "codeWorker": {
+        "branch": "FLOAT-31/reset-v2-skeleton",
+        "headSha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c",
+        "pullRequest": {
+          "repo": "squash-box/floatilla-core",
+          "number": "42",
+          "url": "https://github.com/squash-box/floatilla-core/pull/42"
+        },
+        "checkpoint": {
+          "id": "c0ffee00-1111-2222-3333-444455556666",
+          "step": "tests green for the skeleton",
+          "done": [
+            "removed src/",
+            "added go.mod and Makefile"
+          ],
+          "decisions": [
+            "module at repo root"
+          ],
+          "next": [
+            "open the PR"
+          ],
+          "branch": "FLOAT-31/reset-v2-skeleton",
+          "sha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c"
+        }
+      }
+    },
+    "summary": "Reset main to the v2 skeleton and opened PR #42.",
+    "usage": {
+      "inputTokens": "182340",
+      "outputTokens": "20411",
+      "cacheReadTokens": "901223",
+      "costUsd": 3.42,
+      "costEstimated": true
+    },
+    "manifestRef": "runs/4c8bdd9cf332837836508360bcefd8b5/manifest.json"
+  }
+}

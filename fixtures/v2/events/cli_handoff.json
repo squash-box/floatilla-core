@@ -1,0 +1,42 @@
+{
+  "id": "24dfe8f49db9e1e50abeef805c66d47b",
+  "source": "cli",
+  "type": "handoff.requested",
+  "subject": "plane:FLOAT-31",
+  "correlationId": "plane:FLOAT-31",
+  "actor": {
+    "kind": "ACTOR_KIND_HUMAN",
+    "login": "squash-box"
+  },
+  "occurredAt": "2026-12-14T18:00:00Z",
+  "env": "ENV_PROD",
+  "deployment": "local-squashtop",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "cliHandoff": {
+    "ticket": {
+      "key": "FLOAT-31",
+      "id": "2878dd9a-a901-4a67-9e7b-fd9b7c6d8171",
+      "project": "FLOAT",
+      "url": "https://plane.example/floatilla/browse/FLOAT-31/"
+    },
+    "repo": "squash-box/floatilla-core",
+    "branch": "FLOAT-31/reset-v2-skeleton",
+    "base": "main",
+    "checkpoint": {
+      "id": "c0ffee00-1111-2222-3333-444455556666",
+      "step": "tests green for the skeleton",
+      "done": [
+        "removed src/",
+        "added go.mod and Makefile"
+      ],
+      "decisions": [
+        "module at repo root"
+      ],
+      "next": [
+        "open the PR"
+      ],
+      "branch": "FLOAT-31/reset-v2-skeleton",
+      "sha": "4f2a9c1e0b7d3a5f6e8c9d0a1b2c3d4e5f6a7b8c"
+    }
+  }
+}
