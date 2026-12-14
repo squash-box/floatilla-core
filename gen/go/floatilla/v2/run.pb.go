@@ -306,8 +306,10 @@ type RunInit struct {
 	// Set for story-readiness and refiner runs only. The rubrics that score
 	// those runs are never passed to any run (ADR-0010).
 	DefinitionOfReady *DefinitionOfReady `protobuf:"bytes,4,opt,name=definition_of_ready,json=definitionOfReady,proto3" json:"definition_of_ready,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Where the run works, resolved by the launcher from the trigger.
+	Workspace     *Workspace `protobuf:"bytes,5,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunInit) Reset() {
@@ -368,6 +370,174 @@ func (x *RunInit) GetDefinitionOfReady() *DefinitionOfReady {
 	return nil
 }
 
+func (x *RunInit) GetWorkspace() *Workspace {
+	if x != nil {
+		return x.Workspace
+	}
+	return nil
+}
+
+// The resolved checkout for a run. The sidecar clones repo at base_sha and
+// works on branch.
+type Workspace struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// "owner/name".
+	Repo       string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
+	BaseBranch string `protobuf:"bytes,2,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
+	// The commit to clone at.
+	BaseSha string `protobuf:"bytes,3,opt,name=base_sha,json=baseSha,proto3" json:"base_sha,omitempty"`
+	// The branch the run commits to: new for a fresh code-worker run, the PR's
+	// head branch for amender and ci-fixer, the handoff branch for M3.
+	Branch        string `protobuf:"bytes,4,opt,name=branch,proto3" json:"branch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Workspace) Reset() {
+	*x = Workspace{}
+	mi := &file_floatilla_v2_run_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Workspace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Workspace) ProtoMessage() {}
+
+func (x *Workspace) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_run_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Workspace.ProtoReflect.Descriptor instead.
+func (*Workspace) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Workspace) GetRepo() string {
+	if x != nil {
+		return x.Repo
+	}
+	return ""
+}
+
+func (x *Workspace) GetBaseBranch() string {
+	if x != nil {
+		return x.BaseBranch
+	}
+	return ""
+}
+
+func (x *Workspace) GetBaseSha() string {
+	if x != nil {
+		return x.BaseSha
+	}
+	return ""
+}
+
+func (x *Workspace) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+// A run's liveness entry in the KV bucket "runs", key <run_id>. Written by
+// the sidecar on each beat; read by core's watchdog.
+type RunHeartbeat struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	RunId     string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	AgentKind string                 `protobuf:"bytes,2,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
+	Env       Env                    `protobuf:"varint,3,opt,name=env,proto3,enum=floatilla.v2.Env" json:"env,omitempty"`
+	StartedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	LastBeat  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_beat,json=lastBeat,proto3" json:"last_beat,omitempty"`
+	// Free text from the sidecar, for example "cloning", "model", "tool:Bash".
+	Phase         string `protobuf:"bytes,6,opt,name=phase,proto3" json:"phase,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunHeartbeat) Reset() {
+	*x = RunHeartbeat{}
+	mi := &file_floatilla_v2_run_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunHeartbeat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunHeartbeat) ProtoMessage() {}
+
+func (x *RunHeartbeat) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_run_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunHeartbeat.ProtoReflect.Descriptor instead.
+func (*RunHeartbeat) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *RunHeartbeat) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *RunHeartbeat) GetAgentKind() string {
+	if x != nil {
+		return x.AgentKind
+	}
+	return ""
+}
+
+func (x *RunHeartbeat) GetEnv() Env {
+	if x != nil {
+		return x.Env
+	}
+	return Env_ENV_UNSPECIFIED
+}
+
+func (x *RunHeartbeat) GetStartedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartedAt
+	}
+	return nil
+}
+
+func (x *RunHeartbeat) GetLastBeat() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastBeat
+	}
+	return nil
+}
+
+func (x *RunHeartbeat) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
 // What earlier work on the correlation left behind, read from the ledger.
 type ContextPack struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
@@ -384,7 +554,7 @@ type ContextPack struct {
 
 func (x *ContextPack) Reset() {
 	*x = ContextPack{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[2]
+	mi := &file_floatilla_v2_run_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +566,7 @@ func (x *ContextPack) String() string {
 func (*ContextPack) ProtoMessage() {}
 
 func (x *ContextPack) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[2]
+	mi := &file_floatilla_v2_run_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +579,7 @@ func (x *ContextPack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextPack.ProtoReflect.Descriptor instead.
 func (*ContextPack) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{2}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ContextPack) GetTicket() *TicketSnapshot {
@@ -469,7 +639,7 @@ type TicketSnapshot struct {
 
 func (x *TicketSnapshot) Reset() {
 	*x = TicketSnapshot{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[3]
+	mi := &file_floatilla_v2_run_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -481,7 +651,7 @@ func (x *TicketSnapshot) String() string {
 func (*TicketSnapshot) ProtoMessage() {}
 
 func (x *TicketSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[3]
+	mi := &file_floatilla_v2_run_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -494,7 +664,7 @@ func (x *TicketSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TicketSnapshot.ProtoReflect.Descriptor instead.
 func (*TicketSnapshot) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{3}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *TicketSnapshot) GetRef() *TicketRef {
@@ -545,14 +715,19 @@ type PullRequestSnapshot struct {
 	// Latest check suite conclusion on the head commit.
 	Ci CheckConclusion `protobuf:"varint,2,opt,name=ci,proto3,enum=floatilla.v2.CheckConclusion" json:"ci,omitempty"`
 	// Latest reviewer findings, for the amender.
-	OpenFindings  []*Finding `protobuf:"bytes,3,rep,name=open_findings,json=openFindings,proto3" json:"open_findings,omitempty"`
+	OpenFindings []*Finding `protobuf:"bytes,3,rep,name=open_findings,json=openFindings,proto3" json:"open_findings,omitempty"`
+	// Failed jobs on the head commit, with log excerpts, for the ci-fixer
+	// (the sandbox has no GitHub API access).
+	CiFailures []*CiFailure `protobuf:"bytes,4,rep,name=ci_failures,json=ciFailures,proto3" json:"ci_failures,omitempty"`
+	// The amend cycle the next amender run is in: 1, 2, ...; 0 before any.
+	AmendCycle    int32 `protobuf:"varint,5,opt,name=amend_cycle,json=amendCycle,proto3" json:"amend_cycle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PullRequestSnapshot) Reset() {
 	*x = PullRequestSnapshot{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[4]
+	mi := &file_floatilla_v2_run_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -564,7 +739,7 @@ func (x *PullRequestSnapshot) String() string {
 func (*PullRequestSnapshot) ProtoMessage() {}
 
 func (x *PullRequestSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[4]
+	mi := &file_floatilla_v2_run_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,7 +752,7 @@ func (x *PullRequestSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequestSnapshot.ProtoReflect.Descriptor instead.
 func (*PullRequestSnapshot) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{4}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PullRequestSnapshot) GetPullRequest() *GithubPullRequest {
@@ -601,6 +776,90 @@ func (x *PullRequestSnapshot) GetOpenFindings() []*Finding {
 	return nil
 }
 
+func (x *PullRequestSnapshot) GetCiFailures() []*CiFailure {
+	if x != nil {
+		return x.CiFailures
+	}
+	return nil
+}
+
+func (x *PullRequestSnapshot) GetAmendCycle() int32 {
+	if x != nil {
+		return x.AmendCycle
+	}
+	return 0
+}
+
+type CiFailure struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkflowRunId int64                  `protobuf:"varint,1,opt,name=workflow_run_id,json=workflowRunId,proto3" json:"workflow_run_id,omitempty"`
+	// Job name.
+	Job string `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	// The end of the job log, cut to fit the context pack.
+	LogExcerpt    string `protobuf:"bytes,3,opt,name=log_excerpt,json=logExcerpt,proto3" json:"log_excerpt,omitempty"`
+	Truncated     bool   `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CiFailure) Reset() {
+	*x = CiFailure{}
+	mi := &file_floatilla_v2_run_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CiFailure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CiFailure) ProtoMessage() {}
+
+func (x *CiFailure) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_run_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CiFailure.ProtoReflect.Descriptor instead.
+func (*CiFailure) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CiFailure) GetWorkflowRunId() int64 {
+	if x != nil {
+		return x.WorkflowRunId
+	}
+	return 0
+}
+
+func (x *CiFailure) GetJob() string {
+	if x != nil {
+		return x.Job
+	}
+	return ""
+}
+
+func (x *CiFailure) GetLogExcerpt() string {
+	if x != nil {
+		return x.LogExcerpt
+	}
+	return ""
+}
+
+func (x *CiFailure) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
 // A summary of an earlier run on the same correlation. Reviewer runs get
 // no prior runs of code-worker, amender or ci-fixer (the reviewer never sees
 // the coder's work, only the story, diff and CI results).
@@ -618,7 +877,7 @@ type PriorRun struct {
 
 func (x *PriorRun) Reset() {
 	*x = PriorRun{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[5]
+	mi := &file_floatilla_v2_run_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -630,7 +889,7 @@ func (x *PriorRun) String() string {
 func (*PriorRun) ProtoMessage() {}
 
 func (x *PriorRun) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[5]
+	mi := &file_floatilla_v2_run_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -643,7 +902,7 @@ func (x *PriorRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PriorRun.ProtoReflect.Descriptor instead.
 func (*PriorRun) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{5}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PriorRun) GetRunId() string {
@@ -701,7 +960,7 @@ type DefinitionOfReady struct {
 
 func (x *DefinitionOfReady) Reset() {
 	*x = DefinitionOfReady{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[6]
+	mi := &file_floatilla_v2_run_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -713,7 +972,7 @@ func (x *DefinitionOfReady) String() string {
 func (*DefinitionOfReady) ProtoMessage() {}
 
 func (x *DefinitionOfReady) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[6]
+	mi := &file_floatilla_v2_run_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -726,7 +985,7 @@ func (x *DefinitionOfReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DefinitionOfReady.ProtoReflect.Descriptor instead.
 func (*DefinitionOfReady) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{6}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DefinitionOfReady) GetVersion() string {
@@ -755,7 +1014,7 @@ type ReadyCriterion struct {
 
 func (x *ReadyCriterion) Reset() {
 	*x = ReadyCriterion{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[7]
+	mi := &file_floatilla_v2_run_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -767,7 +1026,7 @@ func (x *ReadyCriterion) String() string {
 func (*ReadyCriterion) ProtoMessage() {}
 
 func (x *ReadyCriterion) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[7]
+	mi := &file_floatilla_v2_run_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -780,7 +1039,7 @@ func (x *ReadyCriterion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyCriterion.ProtoReflect.Descriptor instead.
 func (*ReadyCriterion) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{7}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ReadyCriterion) GetId() string {
@@ -834,13 +1093,18 @@ type RunManifest struct {
 	ToolRecordingRef string `protobuf:"bytes,21,opt,name=tool_recording_ref,json=toolRecordingRef,proto3" json:"tool_recording_ref,omitempty"`
 	// Version of the definition of ready passed in, if any.
 	DefinitionOfReadyVersion string `protobuf:"bytes,22,opt,name=definition_of_ready_version,json=definitionOfReadyVersion,proto3" json:"definition_of_ready_version,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	// How many values the sidecar redacted from the transcript and recording.
+	RedactionCount int32 `protobuf:"varint,23,opt,name=redaction_count,json=redactionCount,proto3" json:"redaction_count,omitempty"`
+	// False when the run can't be replayed from its tool recording (for
+	// example it used a CONNECT tunnel).
+	Replayable    bool `protobuf:"varint,24,opt,name=replayable,proto3" json:"replayable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunManifest) Reset() {
 	*x = RunManifest{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[8]
+	mi := &file_floatilla_v2_run_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +1116,7 @@ func (x *RunManifest) String() string {
 func (*RunManifest) ProtoMessage() {}
 
 func (x *RunManifest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[8]
+	mi := &file_floatilla_v2_run_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +1129,7 @@ func (x *RunManifest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunManifest.ProtoReflect.Descriptor instead.
 func (*RunManifest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{8}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RunManifest) GetRunId() string {
@@ -1022,6 +1286,20 @@ func (x *RunManifest) GetDefinitionOfReadyVersion() string {
 	return ""
 }
 
+func (x *RunManifest) GetRedactionCount() int32 {
+	if x != nil {
+		return x.RedactionCount
+	}
+	return 0
+}
+
+func (x *RunManifest) GetReplayable() bool {
+	if x != nil {
+		return x.Replayable
+	}
+	return false
+}
+
 // One entry of a run transcript, stored as JSON lines in object storage
 // (one protojson TranscriptEntry per line) and rendered by the TUI. The
 // sidecar-runner protocol is internal to the agents desk; this is only the
@@ -1047,7 +1325,7 @@ type TranscriptEntry struct {
 
 func (x *TranscriptEntry) Reset() {
 	*x = TranscriptEntry{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[9]
+	mi := &file_floatilla_v2_run_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1059,7 +1337,7 @@ func (x *TranscriptEntry) String() string {
 func (*TranscriptEntry) ProtoMessage() {}
 
 func (x *TranscriptEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[9]
+	mi := &file_floatilla_v2_run_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1072,7 +1350,7 @@ func (x *TranscriptEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptEntry.ProtoReflect.Descriptor instead.
 func (*TranscriptEntry) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{9}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TranscriptEntry) GetRunId() string {
@@ -1187,7 +1465,7 @@ type TranscriptMessage struct {
 
 func (x *TranscriptMessage) Reset() {
 	*x = TranscriptMessage{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[10]
+	mi := &file_floatilla_v2_run_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1199,7 +1477,7 @@ func (x *TranscriptMessage) String() string {
 func (*TranscriptMessage) ProtoMessage() {}
 
 func (x *TranscriptMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[10]
+	mi := &file_floatilla_v2_run_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1212,7 +1490,7 @@ func (x *TranscriptMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptMessage.ProtoReflect.Descriptor instead.
 func (*TranscriptMessage) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{10}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *TranscriptMessage) GetRole() TranscriptRole {
@@ -1246,16 +1524,19 @@ func (x *TranscriptMessage) GetUsage() *Usage {
 type TranscriptToolCall struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Pairs the call with its result.
-	CallId        string           `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
-	Tool          string           `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
-	Input         *structpb.Struct `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
+	CallId string           `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	Tool   string           `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
+	Input  *structpb.Struct `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
+	// For a subagent's call (the SDK's Task tool): the call_id of the Task
+	// call it runs under. Empty at the top level.
+	ParentCallId  string `protobuf:"bytes,4,opt,name=parent_call_id,json=parentCallId,proto3" json:"parent_call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TranscriptToolCall) Reset() {
 	*x = TranscriptToolCall{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[11]
+	mi := &file_floatilla_v2_run_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1267,7 +1548,7 @@ func (x *TranscriptToolCall) String() string {
 func (*TranscriptToolCall) ProtoMessage() {}
 
 func (x *TranscriptToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[11]
+	mi := &file_floatilla_v2_run_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1280,7 +1561,7 @@ func (x *TranscriptToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptToolCall.ProtoReflect.Descriptor instead.
 func (*TranscriptToolCall) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{11}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *TranscriptToolCall) GetCallId() string {
@@ -1304,20 +1585,29 @@ func (x *TranscriptToolCall) GetInput() *structpb.Struct {
 	return nil
 }
 
+func (x *TranscriptToolCall) GetParentCallId() string {
+	if x != nil {
+		return x.ParentCallId
+	}
+	return ""
+}
+
 type TranscriptToolResult struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	CallId string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	// Text output, truncated by the runner if large.
-	Output        string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
-	IsError       bool   `protobuf:"varint,3,opt,name=is_error,json=isError,proto3" json:"is_error,omitempty"`
-	Truncated     bool   `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	Output    string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
+	IsError   bool   `protobuf:"varint,3,opt,name=is_error,json=isError,proto3" json:"is_error,omitempty"`
+	Truncated bool   `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// Size of the full output before truncation, in bytes.
+	OriginalBytes int64 `protobuf:"varint,5,opt,name=original_bytes,json=originalBytes,proto3" json:"original_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TranscriptToolResult) Reset() {
 	*x = TranscriptToolResult{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[12]
+	mi := &file_floatilla_v2_run_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1619,7 @@ func (x *TranscriptToolResult) String() string {
 func (*TranscriptToolResult) ProtoMessage() {}
 
 func (x *TranscriptToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[12]
+	mi := &file_floatilla_v2_run_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,7 +1632,7 @@ func (x *TranscriptToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptToolResult.ProtoReflect.Descriptor instead.
 func (*TranscriptToolResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{12}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TranscriptToolResult) GetCallId() string {
@@ -1373,6 +1663,13 @@ func (x *TranscriptToolResult) GetTruncated() bool {
 	return false
 }
 
+func (x *TranscriptToolResult) GetOriginalBytes() int64 {
+	if x != nil {
+		return x.OriginalBytes
+	}
+	return 0
+}
+
 // A runner or sidecar note: started, budget warning, egress refused, ...
 type TranscriptNote struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1383,7 +1680,7 @@ type TranscriptNote struct {
 
 func (x *TranscriptNote) Reset() {
 	*x = TranscriptNote{}
-	mi := &file_floatilla_v2_run_proto_msgTypes[13]
+	mi := &file_floatilla_v2_run_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1395,7 +1692,7 @@ func (x *TranscriptNote) String() string {
 func (*TranscriptNote) ProtoMessage() {}
 
 func (x *TranscriptNote) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_run_proto_msgTypes[13]
+	mi := &file_floatilla_v2_run_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1408,7 +1705,7 @@ func (x *TranscriptNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptNote.ProtoReflect.Descriptor instead.
 func (*TranscriptNote) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{13}
+	return file_floatilla_v2_run_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *TranscriptNote) GetText() string {
@@ -1448,14 +1745,30 @@ const file_floatilla_v2_run_proto_rawDesc = "" +
 	"\x06branch\x18\x10 \x01(\tR\x06branch\x1a7\n" +
 	"\tArgsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x15\xca\xf3\x18\x11runs.{agent_kind}\"\x82\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x15\xca\xf3\x18\x11runs.{agent_kind}\"\xb9\x02\n" +
 	"\aRunInit\x122\n" +
 	"\arequest\x18\x01 \x01(\v2\x18.floatilla.v2.RunRequestR\arequest\x12=\n" +
 	"\n" +
 	"definition\x18\x02 \x01(\v2\x1d.floatilla.v2.AgentDefinitionR\n" +
 	"definition\x123\n" +
 	"\acontext\x18\x03 \x01(\v2\x19.floatilla.v2.ContextPackR\acontext\x12O\n" +
-	"\x13definition_of_ready\x18\x04 \x01(\v2\x1f.floatilla.v2.DefinitionOfReadyR\x11definitionOfReady\"\xc6\x02\n" +
+	"\x13definition_of_ready\x18\x04 \x01(\v2\x1f.floatilla.v2.DefinitionOfReadyR\x11definitionOfReady\x125\n" +
+	"\tworkspace\x18\x05 \x01(\v2\x17.floatilla.v2.WorkspaceR\tworkspace\"s\n" +
+	"\tWorkspace\x12\x12\n" +
+	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x1f\n" +
+	"\vbase_branch\x18\x02 \x01(\tR\n" +
+	"baseBranch\x12\x19\n" +
+	"\bbase_sha\x18\x03 \x01(\tR\abaseSha\x12\x16\n" +
+	"\x06branch\x18\x04 \x01(\tR\x06branch\"\xf3\x01\n" +
+	"\fRunHeartbeat\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
+	"\n" +
+	"agent_kind\x18\x02 \x01(\tR\tagentKind\x12#\n" +
+	"\x03env\x18\x03 \x01(\x0e2\x11.floatilla.v2.EnvR\x03env\x129\n" +
+	"\n" +
+	"started_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x127\n" +
+	"\tlast_beat\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\blastBeat\x12\x14\n" +
+	"\x05phase\x18\x06 \x01(\tR\x05phase\"\xc6\x02\n" +
 	"\vContextPack\x124\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x1c.floatilla.v2.TicketSnapshotR\x06ticket\x12F\n" +
 	"\rpull_requests\x18\x02 \x03(\v2!.floatilla.v2.PullRequestSnapshotR\fpullRequests\x125\n" +
@@ -1470,11 +1783,21 @@ const file_floatilla_v2_run_proto_rawDesc = "" +
 	"\x10description_html\x18\x03 \x01(\tR\x0fdescriptionHtml\x12\x14\n" +
 	"\x05state\x18\x04 \x01(\tR\x05state\x12\x16\n" +
 	"\x06labels\x18\x05 \x03(\tR\x06labels\x12\x1a\n" +
-	"\brevision\x18\x06 \x01(\tR\brevision\"\xc4\x01\n" +
+	"\brevision\x18\x06 \x01(\tR\brevision\"\x9f\x02\n" +
 	"\x13PullRequestSnapshot\x12B\n" +
 	"\fpull_request\x18\x01 \x01(\v2\x1f.floatilla.v2.GithubPullRequestR\vpullRequest\x12-\n" +
 	"\x02ci\x18\x02 \x01(\x0e2\x1d.floatilla.v2.CheckConclusionR\x02ci\x12:\n" +
-	"\ropen_findings\x18\x03 \x03(\v2\x15.floatilla.v2.FindingR\fopenFindings\"\xf8\x01\n" +
+	"\ropen_findings\x18\x03 \x03(\v2\x15.floatilla.v2.FindingR\fopenFindings\x128\n" +
+	"\vci_failures\x18\x04 \x03(\v2\x17.floatilla.v2.CiFailureR\n" +
+	"ciFailures\x12\x1f\n" +
+	"\vamend_cycle\x18\x05 \x01(\x05R\n" +
+	"amendCycle\"\x84\x01\n" +
+	"\tCiFailure\x12&\n" +
+	"\x0fworkflow_run_id\x18\x01 \x01(\x03R\rworkflowRunId\x12\x10\n" +
+	"\x03job\x18\x02 \x01(\tR\x03job\x12\x1f\n" +
+	"\vlog_excerpt\x18\x03 \x01(\tR\n" +
+	"logExcerpt\x12\x1c\n" +
+	"\ttruncated\x18\x04 \x01(\bR\ttruncated\"\xf8\x01\n" +
 	"\bPriorRun\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
@@ -1489,7 +1812,7 @@ const file_floatilla_v2_run_proto_rawDesc = "" +
 	"\x0eReadyCriterion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\"\x86\a\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\"\xcf\a\n" +
 	"\vRunManifest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
@@ -1515,7 +1838,11 @@ const file_floatilla_v2_run_proto_rawDesc = "" +
 	"\x05usage\x18\x13 \x01(\v2\x13.floatilla.v2.UsageR\x05usage\x12%\n" +
 	"\x0etranscript_ref\x18\x14 \x01(\tR\rtranscriptRef\x12,\n" +
 	"\x12tool_recording_ref\x18\x15 \x01(\tR\x10toolRecordingRef\x12=\n" +
-	"\x1bdefinition_of_ready_version\x18\x16 \x01(\tR\x18definitionOfReadyVersion\"\x84\x03\n" +
+	"\x1bdefinition_of_ready_version\x18\x16 \x01(\tR\x18definitionOfReadyVersion\x12'\n" +
+	"\x0fredaction_count\x18\x17 \x01(\x05R\x0eredactionCount\x12\x1e\n" +
+	"\n" +
+	"replayable\x18\x18 \x01(\bR\n" +
+	"replayable\"\x84\x03\n" +
 	"\x0fTranscriptEntry\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x03R\x03seq\x12*\n" +
@@ -1532,16 +1859,18 @@ const file_floatilla_v2_run_proto_rawDesc = "" +
 	"\x04role\x18\x01 \x01(\x0e2\x1c.floatilla.v2.TranscriptRoleR\x04role\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1a\n" +
 	"\bthinking\x18\x03 \x01(\bR\bthinking\x12)\n" +
-	"\x05usage\x18\x04 \x01(\v2\x13.floatilla.v2.UsageR\x05usage\"p\n" +
+	"\x05usage\x18\x04 \x01(\v2\x13.floatilla.v2.UsageR\x05usage\"\x96\x01\n" +
 	"\x12TranscriptToolCall\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12-\n" +
-	"\x05input\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x05input\"\x80\x01\n" +
+	"\x05input\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x05input\x12$\n" +
+	"\x0eparent_call_id\x18\x04 \x01(\tR\fparentCallId\"\xa7\x01\n" +
 	"\x14TranscriptToolResult\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\tR\x06output\x12\x19\n" +
 	"\bis_error\x18\x03 \x01(\bR\aisError\x12\x1c\n" +
-	"\ttruncated\x18\x04 \x01(\bR\ttruncated\"$\n" +
+	"\ttruncated\x18\x04 \x01(\bR\ttruncated\x12%\n" +
+	"\x0eoriginal_bytes\x18\x05 \x01(\x03R\roriginalBytes\"$\n" +
 	"\x0eTranscriptNote\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text*\\\n" +
 	"\n" +
@@ -1568,80 +1897,88 @@ func file_floatilla_v2_run_proto_rawDescGZIP() []byte {
 }
 
 var file_floatilla_v2_run_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_floatilla_v2_run_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_floatilla_v2_run_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_floatilla_v2_run_proto_goTypes = []any{
 	(RunOutcome)(0),               // 0: floatilla.v2.RunOutcome
 	(TranscriptRole)(0),           // 1: floatilla.v2.TranscriptRole
 	(*RunRequest)(nil),            // 2: floatilla.v2.RunRequest
 	(*RunInit)(nil),               // 3: floatilla.v2.RunInit
-	(*ContextPack)(nil),           // 4: floatilla.v2.ContextPack
-	(*TicketSnapshot)(nil),        // 5: floatilla.v2.TicketSnapshot
-	(*PullRequestSnapshot)(nil),   // 6: floatilla.v2.PullRequestSnapshot
-	(*PriorRun)(nil),              // 7: floatilla.v2.PriorRun
-	(*DefinitionOfReady)(nil),     // 8: floatilla.v2.DefinitionOfReady
-	(*ReadyCriterion)(nil),        // 9: floatilla.v2.ReadyCriterion
-	(*RunManifest)(nil),           // 10: floatilla.v2.RunManifest
-	(*TranscriptEntry)(nil),       // 11: floatilla.v2.TranscriptEntry
-	(*TranscriptMessage)(nil),     // 12: floatilla.v2.TranscriptMessage
-	(*TranscriptToolCall)(nil),    // 13: floatilla.v2.TranscriptToolCall
-	(*TranscriptToolResult)(nil),  // 14: floatilla.v2.TranscriptToolResult
-	(*TranscriptNote)(nil),        // 15: floatilla.v2.TranscriptNote
-	nil,                           // 16: floatilla.v2.RunRequest.ArgsEntry
-	(*Event)(nil),                 // 17: floatilla.v2.Event
-	(Env)(0),                      // 18: floatilla.v2.Env
-	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
-	(*AgentDefinition)(nil),       // 20: floatilla.v2.AgentDefinition
-	(*Checkpoint)(nil),            // 21: floatilla.v2.Checkpoint
-	(*TicketRef)(nil),             // 22: floatilla.v2.TicketRef
-	(*GithubPullRequest)(nil),     // 23: floatilla.v2.GithubPullRequest
-	(CheckConclusion)(0),          // 24: floatilla.v2.CheckConclusion
-	(*Finding)(nil),               // 25: floatilla.v2.Finding
-	(*AgentResult)(nil),           // 26: floatilla.v2.AgentResult
-	(*structpb.Struct)(nil),       // 27: google.protobuf.Struct
-	(FailureReason)(0),            // 28: floatilla.v2.FailureReason
-	(*Usage)(nil),                 // 29: floatilla.v2.Usage
+	(*Workspace)(nil),             // 4: floatilla.v2.Workspace
+	(*RunHeartbeat)(nil),          // 5: floatilla.v2.RunHeartbeat
+	(*ContextPack)(nil),           // 6: floatilla.v2.ContextPack
+	(*TicketSnapshot)(nil),        // 7: floatilla.v2.TicketSnapshot
+	(*PullRequestSnapshot)(nil),   // 8: floatilla.v2.PullRequestSnapshot
+	(*CiFailure)(nil),             // 9: floatilla.v2.CiFailure
+	(*PriorRun)(nil),              // 10: floatilla.v2.PriorRun
+	(*DefinitionOfReady)(nil),     // 11: floatilla.v2.DefinitionOfReady
+	(*ReadyCriterion)(nil),        // 12: floatilla.v2.ReadyCriterion
+	(*RunManifest)(nil),           // 13: floatilla.v2.RunManifest
+	(*TranscriptEntry)(nil),       // 14: floatilla.v2.TranscriptEntry
+	(*TranscriptMessage)(nil),     // 15: floatilla.v2.TranscriptMessage
+	(*TranscriptToolCall)(nil),    // 16: floatilla.v2.TranscriptToolCall
+	(*TranscriptToolResult)(nil),  // 17: floatilla.v2.TranscriptToolResult
+	(*TranscriptNote)(nil),        // 18: floatilla.v2.TranscriptNote
+	nil,                           // 19: floatilla.v2.RunRequest.ArgsEntry
+	(*Event)(nil),                 // 20: floatilla.v2.Event
+	(Env)(0),                      // 21: floatilla.v2.Env
+	(*timestamppb.Timestamp)(nil), // 22: google.protobuf.Timestamp
+	(*AgentDefinition)(nil),       // 23: floatilla.v2.AgentDefinition
+	(*Checkpoint)(nil),            // 24: floatilla.v2.Checkpoint
+	(*TicketRef)(nil),             // 25: floatilla.v2.TicketRef
+	(*GithubPullRequest)(nil),     // 26: floatilla.v2.GithubPullRequest
+	(CheckConclusion)(0),          // 27: floatilla.v2.CheckConclusion
+	(*Finding)(nil),               // 28: floatilla.v2.Finding
+	(*AgentResult)(nil),           // 29: floatilla.v2.AgentResult
+	(*structpb.Struct)(nil),       // 30: google.protobuf.Struct
+	(FailureReason)(0),            // 31: floatilla.v2.FailureReason
+	(*Usage)(nil),                 // 32: floatilla.v2.Usage
 }
 var file_floatilla_v2_run_proto_depIdxs = []int32{
-	17, // 0: floatilla.v2.RunRequest.trigger:type_name -> floatilla.v2.Event
-	18, // 1: floatilla.v2.RunRequest.env:type_name -> floatilla.v2.Env
-	19, // 2: floatilla.v2.RunRequest.requested_at:type_name -> google.protobuf.Timestamp
-	16, // 3: floatilla.v2.RunRequest.args:type_name -> floatilla.v2.RunRequest.ArgsEntry
+	20, // 0: floatilla.v2.RunRequest.trigger:type_name -> floatilla.v2.Event
+	21, // 1: floatilla.v2.RunRequest.env:type_name -> floatilla.v2.Env
+	22, // 2: floatilla.v2.RunRequest.requested_at:type_name -> google.protobuf.Timestamp
+	19, // 3: floatilla.v2.RunRequest.args:type_name -> floatilla.v2.RunRequest.ArgsEntry
 	2,  // 4: floatilla.v2.RunInit.request:type_name -> floatilla.v2.RunRequest
-	20, // 5: floatilla.v2.RunInit.definition:type_name -> floatilla.v2.AgentDefinition
-	4,  // 6: floatilla.v2.RunInit.context:type_name -> floatilla.v2.ContextPack
-	8,  // 7: floatilla.v2.RunInit.definition_of_ready:type_name -> floatilla.v2.DefinitionOfReady
-	5,  // 8: floatilla.v2.ContextPack.ticket:type_name -> floatilla.v2.TicketSnapshot
-	6,  // 9: floatilla.v2.ContextPack.pull_requests:type_name -> floatilla.v2.PullRequestSnapshot
-	7,  // 10: floatilla.v2.ContextPack.prior_runs:type_name -> floatilla.v2.PriorRun
-	21, // 11: floatilla.v2.ContextPack.checkpoints:type_name -> floatilla.v2.Checkpoint
-	22, // 12: floatilla.v2.TicketSnapshot.ref:type_name -> floatilla.v2.TicketRef
-	23, // 13: floatilla.v2.PullRequestSnapshot.pull_request:type_name -> floatilla.v2.GithubPullRequest
-	24, // 14: floatilla.v2.PullRequestSnapshot.ci:type_name -> floatilla.v2.CheckConclusion
-	25, // 15: floatilla.v2.PullRequestSnapshot.open_findings:type_name -> floatilla.v2.Finding
-	19, // 16: floatilla.v2.PriorRun.ended_at:type_name -> google.protobuf.Timestamp
-	0,  // 17: floatilla.v2.PriorRun.outcome:type_name -> floatilla.v2.RunOutcome
-	26, // 18: floatilla.v2.PriorRun.result:type_name -> floatilla.v2.AgentResult
-	9,  // 19: floatilla.v2.DefinitionOfReady.criteria:type_name -> floatilla.v2.ReadyCriterion
-	18, // 20: floatilla.v2.RunManifest.env:type_name -> floatilla.v2.Env
-	27, // 21: floatilla.v2.RunManifest.model_settings:type_name -> google.protobuf.Struct
-	19, // 22: floatilla.v2.RunManifest.started_at:type_name -> google.protobuf.Timestamp
-	19, // 23: floatilla.v2.RunManifest.ended_at:type_name -> google.protobuf.Timestamp
-	0,  // 24: floatilla.v2.RunManifest.outcome:type_name -> floatilla.v2.RunOutcome
-	28, // 25: floatilla.v2.RunManifest.failure_reason:type_name -> floatilla.v2.FailureReason
-	29, // 26: floatilla.v2.RunManifest.usage:type_name -> floatilla.v2.Usage
-	19, // 27: floatilla.v2.TranscriptEntry.at:type_name -> google.protobuf.Timestamp
-	12, // 28: floatilla.v2.TranscriptEntry.message:type_name -> floatilla.v2.TranscriptMessage
-	13, // 29: floatilla.v2.TranscriptEntry.tool_call:type_name -> floatilla.v2.TranscriptToolCall
-	14, // 30: floatilla.v2.TranscriptEntry.tool_result:type_name -> floatilla.v2.TranscriptToolResult
-	15, // 31: floatilla.v2.TranscriptEntry.note:type_name -> floatilla.v2.TranscriptNote
-	1,  // 32: floatilla.v2.TranscriptMessage.role:type_name -> floatilla.v2.TranscriptRole
-	29, // 33: floatilla.v2.TranscriptMessage.usage:type_name -> floatilla.v2.Usage
-	27, // 34: floatilla.v2.TranscriptToolCall.input:type_name -> google.protobuf.Struct
-	35, // [35:35] is the sub-list for method output_type
-	35, // [35:35] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	23, // 5: floatilla.v2.RunInit.definition:type_name -> floatilla.v2.AgentDefinition
+	6,  // 6: floatilla.v2.RunInit.context:type_name -> floatilla.v2.ContextPack
+	11, // 7: floatilla.v2.RunInit.definition_of_ready:type_name -> floatilla.v2.DefinitionOfReady
+	4,  // 8: floatilla.v2.RunInit.workspace:type_name -> floatilla.v2.Workspace
+	21, // 9: floatilla.v2.RunHeartbeat.env:type_name -> floatilla.v2.Env
+	22, // 10: floatilla.v2.RunHeartbeat.started_at:type_name -> google.protobuf.Timestamp
+	22, // 11: floatilla.v2.RunHeartbeat.last_beat:type_name -> google.protobuf.Timestamp
+	7,  // 12: floatilla.v2.ContextPack.ticket:type_name -> floatilla.v2.TicketSnapshot
+	8,  // 13: floatilla.v2.ContextPack.pull_requests:type_name -> floatilla.v2.PullRequestSnapshot
+	10, // 14: floatilla.v2.ContextPack.prior_runs:type_name -> floatilla.v2.PriorRun
+	24, // 15: floatilla.v2.ContextPack.checkpoints:type_name -> floatilla.v2.Checkpoint
+	25, // 16: floatilla.v2.TicketSnapshot.ref:type_name -> floatilla.v2.TicketRef
+	26, // 17: floatilla.v2.PullRequestSnapshot.pull_request:type_name -> floatilla.v2.GithubPullRequest
+	27, // 18: floatilla.v2.PullRequestSnapshot.ci:type_name -> floatilla.v2.CheckConclusion
+	28, // 19: floatilla.v2.PullRequestSnapshot.open_findings:type_name -> floatilla.v2.Finding
+	9,  // 20: floatilla.v2.PullRequestSnapshot.ci_failures:type_name -> floatilla.v2.CiFailure
+	22, // 21: floatilla.v2.PriorRun.ended_at:type_name -> google.protobuf.Timestamp
+	0,  // 22: floatilla.v2.PriorRun.outcome:type_name -> floatilla.v2.RunOutcome
+	29, // 23: floatilla.v2.PriorRun.result:type_name -> floatilla.v2.AgentResult
+	12, // 24: floatilla.v2.DefinitionOfReady.criteria:type_name -> floatilla.v2.ReadyCriterion
+	21, // 25: floatilla.v2.RunManifest.env:type_name -> floatilla.v2.Env
+	30, // 26: floatilla.v2.RunManifest.model_settings:type_name -> google.protobuf.Struct
+	22, // 27: floatilla.v2.RunManifest.started_at:type_name -> google.protobuf.Timestamp
+	22, // 28: floatilla.v2.RunManifest.ended_at:type_name -> google.protobuf.Timestamp
+	0,  // 29: floatilla.v2.RunManifest.outcome:type_name -> floatilla.v2.RunOutcome
+	31, // 30: floatilla.v2.RunManifest.failure_reason:type_name -> floatilla.v2.FailureReason
+	32, // 31: floatilla.v2.RunManifest.usage:type_name -> floatilla.v2.Usage
+	22, // 32: floatilla.v2.TranscriptEntry.at:type_name -> google.protobuf.Timestamp
+	15, // 33: floatilla.v2.TranscriptEntry.message:type_name -> floatilla.v2.TranscriptMessage
+	16, // 34: floatilla.v2.TranscriptEntry.tool_call:type_name -> floatilla.v2.TranscriptToolCall
+	17, // 35: floatilla.v2.TranscriptEntry.tool_result:type_name -> floatilla.v2.TranscriptToolResult
+	18, // 36: floatilla.v2.TranscriptEntry.note:type_name -> floatilla.v2.TranscriptNote
+	1,  // 37: floatilla.v2.TranscriptMessage.role:type_name -> floatilla.v2.TranscriptRole
+	32, // 38: floatilla.v2.TranscriptMessage.usage:type_name -> floatilla.v2.Usage
+	30, // 39: floatilla.v2.TranscriptToolCall.input:type_name -> google.protobuf.Struct
+	40, // [40:40] is the sub-list for method output_type
+	40, // [40:40] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_run_proto_init() }
@@ -1654,7 +1991,7 @@ func file_floatilla_v2_run_proto_init() {
 	file_floatilla_v2_event_proto_init()
 	file_floatilla_v2_options_proto_init()
 	file_floatilla_v2_result_proto_init()
-	file_floatilla_v2_run_proto_msgTypes[9].OneofWrappers = []any{
+	file_floatilla_v2_run_proto_msgTypes[12].OneofWrappers = []any{
 		(*TranscriptEntry_Message)(nil),
 		(*TranscriptEntry_ToolCall)(nil),
 		(*TranscriptEntry_ToolResult)(nil),
@@ -1666,7 +2003,7 @@ func file_floatilla_v2_run_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_floatilla_v2_run_proto_rawDesc), len(file_floatilla_v2_run_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

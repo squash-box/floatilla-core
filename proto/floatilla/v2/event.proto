@@ -230,6 +230,7 @@ message PlaneIssueUpdated {
 
 message CliDispatch {
   option (bus_subject) = "src.cli.dispatch.requested";
+  // Only key is needed from the CLI; the gateway fills in the rest.
   TicketRef ticket = 1;
   // "owner/name". Empty to use the ticket's target repo.
   string repo = 2;
@@ -238,6 +239,9 @@ message CliDispatch {
   string branch = 4;
   // Free-text notes for the first run.
   string notes = 5;
+  // Agent kind to start with; empty for the start of the flow
+  // (story-readiness).
+  string agent_kind = 6;
 }
 
 message CliHandoff {
@@ -278,7 +282,8 @@ enum PrActionKind {
   PR_ACTION_KIND_REVERT = 9;
 }
 
-// Where a work item is in its lifecycle (the TUI's stage track).
+// Where a work item is in its lifecycle (the TUI's stage track). Values are
+// appended, never renumbered; the CLI orders the track itself.
 enum Stage {
   STAGE_UNSPECIFIED = 0;
   STAGE_DISPATCHED = 1;
@@ -293,6 +298,10 @@ enum Stage {
   STAGE_MERGED = 10;
   STAGE_DONE = 11;
   STAGE_REVERTED = 12;
+  // Approved but not merged: where an item rests with MERGE_MODE_OFF.
+  STAGE_APPROVED = 13;
+  // Merged; merge-watch's window for a revert is open.
+  STAGE_WATCHING = 14;
 }
 
 // --- Schedule ---

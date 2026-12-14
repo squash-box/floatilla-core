@@ -11,7 +11,8 @@ option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;fl
 // (agents/<kind>/agent.yaml). The YAML is read as the protojson form of this
 // message (field names in lowerCamelCase or snake_case).
 message AgentDefinition {
-  // For example "reviewer". Also the {agent_kind} in bus subjects.
+  // For example "reviewer". Also the {agent_kind} in bus subjects, so it
+  // must match ^[a-z][a-z0-9-]*$.
   string kind = 1;
   string description = 2;
   // Sandbox image, by digest or tag.
@@ -37,6 +38,19 @@ message AgentDefinition {
   google.protobuf.Duration timeout = 13;
   // Context the run receives. The reviewer sets exclude_coder_runs.
   ContextPolicy context = 14;
+  // What the run's git credentials allow. Enforced by the sidecar (token
+  // scope) and by the source.
+  GitAccess git = 15;
+}
+
+enum GitAccess {
+  // Treated as NONE.
+  GIT_ACCESS_UNSPECIFIED = 0;
+  GIT_ACCESS_NONE = 1;
+  // Clone and fetch only, for example the reviewer.
+  GIT_ACCESS_READ = 2;
+  // Push to the run's branch: code-worker, amender, ci-fixer.
+  GIT_ACCESS_PUSH = 3;
 }
 
 enum Harness {

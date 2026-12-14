@@ -43,6 +43,7 @@ message ActionRequest {
     PlaneTransition plane_transition = 121;
     PlaneCreateSubissue plane_create_subissue = 122;
     PlaneLink plane_link = 123;
+    PlaneRelate plane_relate = 124;
   }
 }
 
@@ -175,11 +176,23 @@ message PlaneCreateSubissue {
   string description_html = 3;
 }
 
+// A web link on a ticket. For a relation between two work items use
+// PlaneRelate.
 message PlaneLink {
   option (bus_subject) = "actions.plane.link";
   TicketRef ticket = 1;
   string url = 2;
   string title = 3;
+}
+
+// A relation between two work items: `ticket` <relation> `related`.
+message PlaneRelate {
+  option (bus_subject) = "actions.plane.relate";
+  TicketRef ticket = 1;
+  TicketRef related = 2;
+  // Plane's relation type, for example "blocked_by", "blocking",
+  // "relates_to" or "duplicate".
+  string relation = 3;
 }
 
 // --- Results ---

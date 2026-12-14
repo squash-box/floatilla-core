@@ -81,6 +81,9 @@ func (MergeMode) EnumDescriptor() ([]byte, []int) {
 //	repo.<owner>.<name>.max_merges_per_hour -> max_merges_per_hour
 //	agent.<kind>.pause              -> pause
 //
+// Key tokens are escaped so a repo name with dots (x.github.io) stays one
+// token: "_" becomes "_5F" and "." becomes "_2E" (hex of the byte), in that
+// order. Nobody parses keys: read repo and agent_kind from the value.
 // The daemon (before every dispatch) and the sources (before every action)
 // read these on every decision, never from a cache.
 type ControlSetting struct {
@@ -93,6 +96,10 @@ type ControlSetting struct {
 	//	*ControlSetting_Merge
 	//	*ControlSetting_MaxMergesPerHour
 	Value isControlSetting_Value `protobuf_oneof:"value"`
+	// The scope, unescaped. repo ("owner/name") for repo.* keys, agent_kind
+	// for agent.* keys; both empty for global keys.
+	Repo      string `protobuf:"bytes,5,opt,name=repo,proto3" json:"repo,omitempty"`
+	AgentKind string `protobuf:"bytes,6,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
 	// Who set it: a login, or "floatilla" for an automatic trip.
 	SetBy string                 `protobuf:"bytes,10,opt,name=set_by,json=setBy,proto3" json:"set_by,omitempty"`
 	SetAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=set_at,json=setAt,proto3" json:"set_at,omitempty"`
@@ -176,6 +183,20 @@ func (x *ControlSetting) GetMaxMergesPerHour() int32 {
 	return 0
 }
 
+func (x *ControlSetting) GetRepo() string {
+	if x != nil {
+		return x.Repo
+	}
+	return ""
+}
+
+func (x *ControlSetting) GetAgentKind() string {
+	if x != nil {
+		return x.AgentKind
+	}
+	return ""
+}
+
 func (x *ControlSetting) GetSetBy() string {
 	if x != nil {
 		return x.SetBy
@@ -230,12 +251,15 @@ var File_floatilla_v2_control_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_control_proto_rawDesc = "" +
 	"\n" +
-	"\x1afloatilla/v2/control.proto\x12\ffloatilla.v2\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa5\x02\n" +
+	"\x1afloatilla/v2/control.proto\x12\ffloatilla.v2\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd8\x02\n" +
 	"\x0eControlSetting\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x16\n" +
 	"\x05pause\x18\x02 \x01(\bH\x00R\x05pause\x12/\n" +
 	"\x05merge\x18\x03 \x01(\x0e2\x17.floatilla.v2.MergeModeH\x00R\x05merge\x12/\n" +
-	"\x13max_merges_per_hour\x18\x04 \x01(\x05H\x00R\x10maxMergesPerHour\x12\x15\n" +
+	"\x13max_merges_per_hour\x18\x04 \x01(\x05H\x00R\x10maxMergesPerHour\x12\x12\n" +
+	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x1d\n" +
+	"\n" +
+	"agent_kind\x18\x06 \x01(\tR\tagentKind\x12\x15\n" +
 	"\x06set_by\x18\n" +
 	" \x01(\tR\x05setBy\x121\n" +
 	"\x06set_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x05setAt\x12\x16\n" +

@@ -58,6 +58,9 @@ const (
 	// GatewayServiceAnswerPromptProcedure is the fully-qualified name of the GatewayService's
 	// AnswerPrompt RPC.
 	GatewayServiceAnswerPromptProcedure = "/floatilla.v2.GatewayService/AnswerPrompt"
+	// GatewayServiceGetPrActionsProcedure is the fully-qualified name of the GatewayService's
+	// GetPrActions RPC.
+	GatewayServiceGetPrActionsProcedure = "/floatilla.v2.GatewayService/GetPrActions"
 	// GatewayServicePrActionProcedure is the fully-qualified name of the GatewayService's PrAction RPC.
 	GatewayServicePrActionProcedure = "/floatilla.v2.GatewayService/PrAction"
 	// GatewayServiceHandoffProcedure is the fully-qualified name of the GatewayService's Handoff RPC.
@@ -76,16 +79,21 @@ type GatewayServiceClient interface {
 	Dispatch(context.Context, *connect.Request[v2.DispatchRequest]) (*connect.Response[v2.DispatchResponse], error)
 	ListWorkItems(context.Context, *connect.Request[v2.ListWorkItemsRequest]) (*connect.Response[v2.ListWorkItemsResponse], error)
 	GetWorkItem(context.Context, *connect.Request[v2.GetWorkItemRequest]) (*connect.Response[v2.GetWorkItemResponse], error)
-	// Live events, optionally filtered. Replays from `since` first, if set.
+	// Live events and, optionally, work item updates. Resumes after
+	// after_cursor if set; see WatchEventsRequest.
 	WatchEvents(context.Context, *connect.Request[v2.WatchEventsRequest]) (*connect.ServerStreamForClient[v2.WatchEventsResponse], error)
 	StopRun(context.Context, *connect.Request[v2.StopRunRequest]) (*connect.Response[v2.StopRunResponse], error)
 	// Header data for the TUI: health, concurrency, pause, usage.
 	GetStackStatus(context.Context, *connect.Request[v2.GetStackStatusRequest]) (*connect.Response[v2.GetStackStatusResponse], error)
 	// Plane ticket search for the dispatch dialog (through source-plane).
 	SearchTickets(context.Context, *connect.Request[v2.SearchTicketsRequest]) (*connect.Response[v2.SearchTicketsResponse], error)
+	// The entries so far; for a run still in progress, complete is false and
+	// the caller polls with after_seq (or watches log.<run_id> events).
 	GetTranscript(context.Context, *connect.Request[v2.GetTranscriptRequest]) (*connect.Response[v2.GetTranscriptResponse], error)
 	// Answers a refiner round: posts one Plane comment as the human (M2).
 	AnswerPrompt(context.Context, *connect.Request[v2.AnswerPromptRequest]) (*connect.Response[v2.AnswerPromptResponse], error)
+	// The PR stage actions and whether each is allowed now, for the menu.
+	GetPrActions(context.Context, *connect.Request[v2.GetPrActionsRequest]) (*connect.Response[v2.GetPrActionsResponse], error)
 	// A PR stage action; publishes src.cli.pr_action.requested (M2).
 	PrAction(context.Context, *connect.Request[v2.PrActionRequest]) (*connect.Response[v2.PrActionResponse], error)
 	// Posts the checkpoint and dispatches with resume_from (M3).
@@ -159,6 +167,12 @@ func NewGatewayServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(gatewayServiceMethods.ByName("AnswerPrompt")),
 			connect.WithClientOptions(opts...),
 		),
+		getPrActions: connect.NewClient[v2.GetPrActionsRequest, v2.GetPrActionsResponse](
+			httpClient,
+			baseURL+GatewayServiceGetPrActionsProcedure,
+			connect.WithSchema(gatewayServiceMethods.ByName("GetPrActions")),
+			connect.WithClientOptions(opts...),
+		),
 		prAction: connect.NewClient[v2.PrActionRequest, v2.PrActionResponse](
 			httpClient,
 			baseURL+GatewayServicePrActionProcedure,
@@ -197,6 +211,7 @@ type gatewayServiceClient struct {
 	searchTickets  *connect.Client[v2.SearchTicketsRequest, v2.SearchTicketsResponse]
 	getTranscript  *connect.Client[v2.GetTranscriptRequest, v2.GetTranscriptResponse]
 	answerPrompt   *connect.Client[v2.AnswerPromptRequest, v2.AnswerPromptResponse]
+	getPrActions   *connect.Client[v2.GetPrActionsRequest, v2.GetPrActionsResponse]
 	prAction       *connect.Client[v2.PrActionRequest, v2.PrActionResponse]
 	handoff        *connect.Client[v2.HandoffRequest, v2.HandoffResponse]
 	listControls   *connect.Client[v2.ListControlsRequest, v2.ListControlsResponse]
@@ -248,6 +263,11 @@ func (c *gatewayServiceClient) AnswerPrompt(ctx context.Context, req *connect.Re
 	return c.answerPrompt.CallUnary(ctx, req)
 }
 
+// GetPrActions calls floatilla.v2.GatewayService.GetPrActions.
+func (c *gatewayServiceClient) GetPrActions(ctx context.Context, req *connect.Request[v2.GetPrActionsRequest]) (*connect.Response[v2.GetPrActionsResponse], error) {
+	return c.getPrActions.CallUnary(ctx, req)
+}
+
 // PrAction calls floatilla.v2.GatewayService.PrAction.
 func (c *gatewayServiceClient) PrAction(ctx context.Context, req *connect.Request[v2.PrActionRequest]) (*connect.Response[v2.PrActionResponse], error) {
 	return c.prAction.CallUnary(ctx, req)
@@ -274,16 +294,21 @@ type GatewayServiceHandler interface {
 	Dispatch(context.Context, *connect.Request[v2.DispatchRequest]) (*connect.Response[v2.DispatchResponse], error)
 	ListWorkItems(context.Context, *connect.Request[v2.ListWorkItemsRequest]) (*connect.Response[v2.ListWorkItemsResponse], error)
 	GetWorkItem(context.Context, *connect.Request[v2.GetWorkItemRequest]) (*connect.Response[v2.GetWorkItemResponse], error)
-	// Live events, optionally filtered. Replays from `since` first, if set.
+	// Live events and, optionally, work item updates. Resumes after
+	// after_cursor if set; see WatchEventsRequest.
 	WatchEvents(context.Context, *connect.Request[v2.WatchEventsRequest], *connect.ServerStream[v2.WatchEventsResponse]) error
 	StopRun(context.Context, *connect.Request[v2.StopRunRequest]) (*connect.Response[v2.StopRunResponse], error)
 	// Header data for the TUI: health, concurrency, pause, usage.
 	GetStackStatus(context.Context, *connect.Request[v2.GetStackStatusRequest]) (*connect.Response[v2.GetStackStatusResponse], error)
 	// Plane ticket search for the dispatch dialog (through source-plane).
 	SearchTickets(context.Context, *connect.Request[v2.SearchTicketsRequest]) (*connect.Response[v2.SearchTicketsResponse], error)
+	// The entries so far; for a run still in progress, complete is false and
+	// the caller polls with after_seq (or watches log.<run_id> events).
 	GetTranscript(context.Context, *connect.Request[v2.GetTranscriptRequest]) (*connect.Response[v2.GetTranscriptResponse], error)
 	// Answers a refiner round: posts one Plane comment as the human (M2).
 	AnswerPrompt(context.Context, *connect.Request[v2.AnswerPromptRequest]) (*connect.Response[v2.AnswerPromptResponse], error)
+	// The PR stage actions and whether each is allowed now, for the menu.
+	GetPrActions(context.Context, *connect.Request[v2.GetPrActionsRequest]) (*connect.Response[v2.GetPrActionsResponse], error)
 	// A PR stage action; publishes src.cli.pr_action.requested (M2).
 	PrAction(context.Context, *connect.Request[v2.PrActionRequest]) (*connect.Response[v2.PrActionResponse], error)
 	// Posts the checkpoint and dispatches with resume_from (M3).
@@ -353,6 +378,12 @@ func NewGatewayServiceHandler(svc GatewayServiceHandler, opts ...connect.Handler
 		connect.WithSchema(gatewayServiceMethods.ByName("AnswerPrompt")),
 		connect.WithHandlerOptions(opts...),
 	)
+	gatewayServiceGetPrActionsHandler := connect.NewUnaryHandler(
+		GatewayServiceGetPrActionsProcedure,
+		svc.GetPrActions,
+		connect.WithSchema(gatewayServiceMethods.ByName("GetPrActions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	gatewayServicePrActionHandler := connect.NewUnaryHandler(
 		GatewayServicePrActionProcedure,
 		svc.PrAction,
@@ -397,6 +428,8 @@ func NewGatewayServiceHandler(svc GatewayServiceHandler, opts ...connect.Handler
 			gatewayServiceGetTranscriptHandler.ServeHTTP(w, r)
 		case GatewayServiceAnswerPromptProcedure:
 			gatewayServiceAnswerPromptHandler.ServeHTTP(w, r)
+		case GatewayServiceGetPrActionsProcedure:
+			gatewayServiceGetPrActionsHandler.ServeHTTP(w, r)
 		case GatewayServicePrActionProcedure:
 			gatewayServicePrActionHandler.ServeHTTP(w, r)
 		case GatewayServiceHandoffProcedure:
@@ -448,6 +481,10 @@ func (UnimplementedGatewayServiceHandler) GetTranscript(context.Context, *connec
 
 func (UnimplementedGatewayServiceHandler) AnswerPrompt(context.Context, *connect.Request[v2.AnswerPromptRequest]) (*connect.Response[v2.AnswerPromptResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("floatilla.v2.GatewayService.AnswerPrompt is not implemented"))
+}
+
+func (UnimplementedGatewayServiceHandler) GetPrActions(context.Context, *connect.Request[v2.GetPrActionsRequest]) (*connect.Response[v2.GetPrActionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("floatilla.v2.GatewayService.GetPrActions is not implemented"))
 }
 
 func (UnimplementedGatewayServiceHandler) PrAction(context.Context, *connect.Request[v2.PrActionRequest]) (*connect.Response[v2.PrActionResponse], error) {

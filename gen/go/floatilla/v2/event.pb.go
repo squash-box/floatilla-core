@@ -254,7 +254,8 @@ func (PrActionKind) EnumDescriptor() ([]byte, []int) {
 	return file_floatilla_v2_event_proto_rawDescGZIP(), []int{3}
 }
 
-// Where a work item is in its lifecycle (the TUI's stage track).
+// Where a work item is in its lifecycle (the TUI's stage track). Values are
+// appended, never renumbered; the CLI orders the track itself.
 type Stage int32
 
 const (
@@ -271,6 +272,10 @@ const (
 	Stage_STAGE_MERGED      Stage = 10
 	Stage_STAGE_DONE        Stage = 11
 	Stage_STAGE_REVERTED    Stage = 12
+	// Approved but not merged: where an item rests with MERGE_MODE_OFF.
+	Stage_STAGE_APPROVED Stage = 13
+	// Merged; merge-watch's window for a revert is open.
+	Stage_STAGE_WATCHING Stage = 14
 )
 
 // Enum value maps for Stage.
@@ -289,6 +294,8 @@ var (
 		10: "STAGE_MERGED",
 		11: "STAGE_DONE",
 		12: "STAGE_REVERTED",
+		13: "STAGE_APPROVED",
+		14: "STAGE_WATCHING",
 	}
 	Stage_value = map[string]int32{
 		"STAGE_UNSPECIFIED": 0,
@@ -304,6 +311,8 @@ var (
 		"STAGE_MERGED":      10,
 		"STAGE_DONE":        11,
 		"STAGE_REVERTED":    12,
+		"STAGE_APPROVED":    13,
+		"STAGE_WATCHING":    14,
 	}
 )
 
@@ -1843,15 +1852,19 @@ func (x *PlaneIssueUpdated) GetLabels() []string {
 }
 
 type CliDispatch struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Ticket *TicketRef             `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only key is needed from the CLI; the gateway fills in the rest.
+	Ticket *TicketRef `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
 	// "owner/name". Empty to use the ticket's target repo.
 	Repo string `protobuf:"bytes,2,opt,name=repo,proto3" json:"repo,omitempty"`
 	// Optional: resume from a checkpoint on this branch (M3 handoff).
 	ResumeFrom string `protobuf:"bytes,3,opt,name=resume_from,json=resumeFrom,proto3" json:"resume_from,omitempty"`
 	Branch     string `protobuf:"bytes,4,opt,name=branch,proto3" json:"branch,omitempty"`
 	// Free-text notes for the first run.
-	Notes         string `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	Notes string `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
+	// Agent kind to start with; empty for the start of the flow
+	// (story-readiness).
+	AgentKind     string `protobuf:"bytes,6,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1917,6 +1930,13 @@ func (x *CliDispatch) GetBranch() string {
 func (x *CliDispatch) GetNotes() string {
 	if x != nil {
 		return x.Notes
+	}
+	return ""
+}
+
+func (x *CliDispatch) GetAgentKind() string {
+	if x != nil {
+		return x.AgentKind
 	}
 	return ""
 }
@@ -2806,14 +2826,16 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"from_state\x18\x04 \x01(\tR\tfromState\x12\x19\n" +
 	"\bto_state\x18\x05 \x01(\tR\atoState\x12\x14\n" +
 	"\x05title\x18\x06 \x01(\tR\x05title\x12\x16\n" +
-	"\x06labels\x18\a \x03(\tR\x06labels:\x1b\xca\xf3\x18\x17src.plane.issue.updated\"\xc1\x01\n" +
+	"\x06labels\x18\a \x03(\tR\x06labels:\x1b\xca\xf3\x18\x17src.plane.issue.updated\"\xe0\x01\n" +
 	"\vCliDispatch\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x12\n" +
 	"\x04repo\x18\x02 \x01(\tR\x04repo\x12\x1f\n" +
 	"\vresume_from\x18\x03 \x01(\tR\n" +
 	"resumeFrom\x12\x16\n" +
 	"\x06branch\x18\x04 \x01(\tR\x06branch\x12\x14\n" +
-	"\x05notes\x18\x05 \x01(\tR\x05notes:\x1e\xca\xf3\x18\x1asrc.cli.dispatch.requested\"\x82\x02\n" +
+	"\x05notes\x18\x05 \x01(\tR\x05notes\x12\x1d\n" +
+	"\n" +
+	"agent_kind\x18\x06 \x01(\tR\tagentKind:\x1e\xca\xf3\x18\x1asrc.cli.dispatch.requested\"\x82\x02\n" +
 	"\n" +
 	"CliHandoff\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x12\n" +
@@ -2907,7 +2929,7 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\x1cPR_ACTION_KIND_PROMOTE_DRAFT\x10\x06\x12 \n" +
 	"\x1cPR_ACTION_KIND_ENQUEUE_MERGE\x10\a\x12\x18\n" +
 	"\x14PR_ACTION_KIND_CLOSE\x10\b\x12\x19\n" +
-	"\x15PR_ACTION_KIND_REVERT\x10\t*\x85\x02\n" +
+	"\x15PR_ACTION_KIND_REVERT\x10\t*\xad\x02\n" +
 	"\x05Stage\x12\x15\n" +
 	"\x11STAGE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10STAGE_DISPATCHED\x10\x01\x12\x13\n" +
@@ -2923,7 +2945,9 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\x12\x0e\n" +
 	"\n" +
 	"STAGE_DONE\x10\v\x12\x12\n" +
-	"\x0eSTAGE_REVERTED\x10\f*\x80\x02\n" +
+	"\x0eSTAGE_REVERTED\x10\f\x12\x12\n" +
+	"\x0eSTAGE_APPROVED\x10\r\x12\x12\n" +
+	"\x0eSTAGE_WATCHING\x10\x0e*\x80\x02\n" +
 	"\vStallReason\x12\x1c\n" +
 	"\x18STALL_REASON_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19STALL_REASON_NO_HEARTBEAT\x10\x01\x12#\n" +

@@ -122,6 +122,7 @@ func (ReviewVerdict) EnumDescriptor() ([]byte, []int) {
 	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{1}
 }
 
+// A review approves when no finding is BLOCKER or MAJOR.
 type FindingSeverity int32
 
 const (
@@ -378,11 +379,16 @@ func (*AgentResult_CiFixer) isAgentResult_Result() {}
 type ReadinessResult struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Verdict ReadinessVerdict       `protobuf:"varint,1,opt,name=verdict,proto3,enum=floatilla.v2.ReadinessVerdict" json:"verdict,omitempty"`
-	// IDs of the definition-of-ready criteria the ticket failed
-	// (DefinitionOfReady.criteria[].id). Empty when ready.
+	// Deprecated: use failed, which carries a reason per criterion. Writers
+	// fill both until consumers move over.
+	//
+	// Deprecated: Marked as deprecated in floatilla/v2/result.proto.
 	FailedCriteria []string `protobuf:"bytes,2,rep,name=failed_criteria,json=failedCriteria,proto3" json:"failed_criteria,omitempty"`
 	// Short explanation for the human.
-	Notes         string `protobuf:"bytes,3,opt,name=notes,proto3" json:"notes,omitempty"`
+	Notes string `protobuf:"bytes,3,opt,name=notes,proto3" json:"notes,omitempty"`
+	// The definition-of-ready criteria the ticket failed, each with a reason.
+	// Empty when ready.
+	Failed        []*FailedCriterion `protobuf:"bytes,4,rep,name=failed,proto3" json:"failed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -424,6 +430,7 @@ func (x *ReadinessResult) GetVerdict() ReadinessVerdict {
 	return ReadinessVerdict_READINESS_VERDICT_UNSPECIFIED
 }
 
+// Deprecated: Marked as deprecated in floatilla/v2/result.proto.
 func (x *ReadinessResult) GetFailedCriteria() []string {
 	if x != nil {
 		return x.FailedCriteria
@@ -434,6 +441,66 @@ func (x *ReadinessResult) GetFailedCriteria() []string {
 func (x *ReadinessResult) GetNotes() string {
 	if x != nil {
 		return x.Notes
+	}
+	return ""
+}
+
+func (x *ReadinessResult) GetFailed() []*FailedCriterion {
+	if x != nil {
+		return x.Failed
+	}
+	return nil
+}
+
+type FailedCriterion struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// DefinitionOfReady.criteria[].id.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FailedCriterion) Reset() {
+	*x = FailedCriterion{}
+	mi := &file_floatilla_v2_result_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FailedCriterion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FailedCriterion) ProtoMessage() {}
+
+func (x *FailedCriterion) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_result_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FailedCriterion.ProtoReflect.Descriptor instead.
+func (*FailedCriterion) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *FailedCriterion) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *FailedCriterion) GetReason() string {
+	if x != nil {
+		return x.Reason
 	}
 	return ""
 }
@@ -453,7 +520,7 @@ type RefinerResult struct {
 
 func (x *RefinerResult) Reset() {
 	*x = RefinerResult{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[2]
+	mi := &file_floatilla_v2_result_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +532,7 @@ func (x *RefinerResult) String() string {
 func (*RefinerResult) ProtoMessage() {}
 
 func (x *RefinerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[2]
+	mi := &file_floatilla_v2_result_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +545,7 @@ func (x *RefinerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefinerResult.ProtoReflect.Descriptor instead.
 func (*RefinerResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{2}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RefinerResult) GetOutcome() isRefinerResult_Outcome {
@@ -537,7 +604,7 @@ type RefinerRound struct {
 
 func (x *RefinerRound) Reset() {
 	*x = RefinerRound{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[3]
+	mi := &file_floatilla_v2_result_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +616,7 @@ func (x *RefinerRound) String() string {
 func (*RefinerRound) ProtoMessage() {}
 
 func (x *RefinerRound) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[3]
+	mi := &file_floatilla_v2_result_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +629,7 @@ func (x *RefinerRound) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefinerRound.ProtoReflect.Descriptor instead.
 func (*RefinerRound) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{3}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RefinerRound) GetRound() int32 {
@@ -601,7 +668,7 @@ type RefinerQuestion struct {
 
 func (x *RefinerQuestion) Reset() {
 	*x = RefinerQuestion{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[4]
+	mi := &file_floatilla_v2_result_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +680,7 @@ func (x *RefinerQuestion) String() string {
 func (*RefinerQuestion) ProtoMessage() {}
 
 func (x *RefinerQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[4]
+	mi := &file_floatilla_v2_result_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +693,7 @@ func (x *RefinerQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefinerQuestion.ProtoReflect.Descriptor instead.
 func (*RefinerQuestion) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{4}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RefinerQuestion) GetId() string {
@@ -669,7 +736,7 @@ type RefinedTicket struct {
 
 func (x *RefinedTicket) Reset() {
 	*x = RefinedTicket{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[5]
+	mi := &file_floatilla_v2_result_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +748,7 @@ func (x *RefinedTicket) String() string {
 func (*RefinedTicket) ProtoMessage() {}
 
 func (x *RefinedTicket) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[5]
+	mi := &file_floatilla_v2_result_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +761,7 @@ func (x *RefinedTicket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefinedTicket.ProtoReflect.Descriptor instead.
 func (*RefinedTicket) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{5}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RefinedTicket) GetSummary() string {
@@ -726,7 +793,7 @@ type CodeWorkerResult struct {
 
 func (x *CodeWorkerResult) Reset() {
 	*x = CodeWorkerResult{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[6]
+	mi := &file_floatilla_v2_result_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -738,7 +805,7 @@ func (x *CodeWorkerResult) String() string {
 func (*CodeWorkerResult) ProtoMessage() {}
 
 func (x *CodeWorkerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[6]
+	mi := &file_floatilla_v2_result_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -751,7 +818,7 @@ func (x *CodeWorkerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CodeWorkerResult.ProtoReflect.Descriptor instead.
 func (*CodeWorkerResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{6}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CodeWorkerResult) GetBranch() string {
@@ -801,7 +868,7 @@ type Checkpoint struct {
 
 func (x *Checkpoint) Reset() {
 	*x = Checkpoint{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[7]
+	mi := &file_floatilla_v2_result_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +880,7 @@ func (x *Checkpoint) String() string {
 func (*Checkpoint) ProtoMessage() {}
 
 func (x *Checkpoint) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[7]
+	mi := &file_floatilla_v2_result_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +893,7 @@ func (x *Checkpoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Checkpoint.ProtoReflect.Descriptor instead.
 func (*Checkpoint) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{7}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Checkpoint) GetId() string {
@@ -894,7 +961,7 @@ type ReviewerResult struct {
 
 func (x *ReviewerResult) Reset() {
 	*x = ReviewerResult{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[8]
+	mi := &file_floatilla_v2_result_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -906,7 +973,7 @@ func (x *ReviewerResult) String() string {
 func (*ReviewerResult) ProtoMessage() {}
 
 func (x *ReviewerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[8]
+	mi := &file_floatilla_v2_result_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -919,7 +986,7 @@ func (x *ReviewerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewerResult.ProtoReflect.Descriptor instead.
 func (*ReviewerResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{8}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReviewerResult) GetVerdict() ReviewVerdict {
@@ -970,13 +1037,15 @@ type Finding struct {
 	// For pattern findings: how many places show the same problem
 	// (location points at one of them). 1 for a single finding.
 	OccurrenceCount int32 `protobuf:"varint,7,opt,name=occurrence_count,json=occurrenceCount,proto3" json:"occurrence_count,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// For pattern findings: the other places, beyond location.
+	AdditionalLocations []*Location `protobuf:"bytes,8,rep,name=additional_locations,json=additionalLocations,proto3" json:"additional_locations,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Finding) Reset() {
 	*x = Finding{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[9]
+	mi := &file_floatilla_v2_result_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -988,7 +1057,7 @@ func (x *Finding) String() string {
 func (*Finding) ProtoMessage() {}
 
 func (x *Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[9]
+	mi := &file_floatilla_v2_result_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1001,7 +1070,7 @@ func (x *Finding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finding.ProtoReflect.Descriptor instead.
 func (*Finding) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{9}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Finding) GetId() string {
@@ -1053,6 +1122,13 @@ func (x *Finding) GetOccurrenceCount() int32 {
 	return 0
 }
 
+func (x *Finding) GetAdditionalLocations() []*Location {
+	if x != nil {
+		return x.AdditionalLocations
+	}
+	return nil
+}
+
 type Location struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Path relative to the repo root.
@@ -1066,7 +1142,7 @@ type Location struct {
 
 func (x *Location) Reset() {
 	*x = Location{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[10]
+	mi := &file_floatilla_v2_result_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1154,7 @@ func (x *Location) String() string {
 func (*Location) ProtoMessage() {}
 
 func (x *Location) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[10]
+	mi := &file_floatilla_v2_result_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1167,7 @@ func (x *Location) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Location.ProtoReflect.Descriptor instead.
 func (*Location) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{10}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Location) GetPath() string {
@@ -1128,7 +1204,7 @@ type AmenderResult struct {
 
 func (x *AmenderResult) Reset() {
 	*x = AmenderResult{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[11]
+	mi := &file_floatilla_v2_result_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1140,7 +1216,7 @@ func (x *AmenderResult) String() string {
 func (*AmenderResult) ProtoMessage() {}
 
 func (x *AmenderResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[11]
+	mi := &file_floatilla_v2_result_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1153,7 +1229,7 @@ func (x *AmenderResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AmenderResult.ProtoReflect.Descriptor instead.
 func (*AmenderResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{11}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AmenderResult) GetResolvedFindingIds() []string {
@@ -1187,7 +1263,7 @@ type DeferredFinding struct {
 
 func (x *DeferredFinding) Reset() {
 	*x = DeferredFinding{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[12]
+	mi := &file_floatilla_v2_result_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1199,7 +1275,7 @@ func (x *DeferredFinding) String() string {
 func (*DeferredFinding) ProtoMessage() {}
 
 func (x *DeferredFinding) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[12]
+	mi := &file_floatilla_v2_result_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1212,7 +1288,7 @@ func (x *DeferredFinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeferredFinding.ProtoReflect.Descriptor instead.
 func (*DeferredFinding) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{12}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DeferredFinding) GetFindingId() string {
@@ -1236,14 +1312,17 @@ type CiFixerResult struct {
 	// What was wrong (and, if it gave up, why).
 	Diagnosis string `protobuf:"bytes,2,opt,name=diagnosis,proto3" json:"diagnosis,omitempty"`
 	// Head commit after its push; empty if it pushed nothing.
-	HeadSha       string `protobuf:"bytes,3,opt,name=head_sha,json=headSha,proto3" json:"head_sha,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	HeadSha string `protobuf:"bytes,3,opt,name=head_sha,json=headSha,proto3" json:"head_sha,omitempty"`
+	// Test files the fix changed, relative to the repo root (for the "no
+	// test weakened" check).
+	TestFilesTouched []string `protobuf:"bytes,4,rep,name=test_files_touched,json=testFilesTouched,proto3" json:"test_files_touched,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CiFixerResult) Reset() {
 	*x = CiFixerResult{}
-	mi := &file_floatilla_v2_result_proto_msgTypes[13]
+	mi := &file_floatilla_v2_result_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1255,7 +1334,7 @@ func (x *CiFixerResult) String() string {
 func (*CiFixerResult) ProtoMessage() {}
 
 func (x *CiFixerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_result_proto_msgTypes[13]
+	mi := &file_floatilla_v2_result_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1268,7 +1347,7 @@ func (x *CiFixerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CiFixerResult.ProtoReflect.Descriptor instead.
 func (*CiFixerResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{13}
+	return file_floatilla_v2_result_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CiFixerResult) GetOutcome() CiFixerOutcome {
@@ -1292,6 +1371,13 @@ func (x *CiFixerResult) GetHeadSha() string {
 	return ""
 }
 
+func (x *CiFixerResult) GetTestFilesTouched() []string {
+	if x != nil {
+		return x.TestFilesTouched
+	}
+	return nil
+}
+
 var File_floatilla_v2_result_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_result_proto_rawDesc = "" +
@@ -1305,11 +1391,15 @@ const file_floatilla_v2_result_proto_rawDesc = "" +
 	"\breviewer\x18\x04 \x01(\v2\x1c.floatilla.v2.ReviewerResultH\x00R\breviewer\x127\n" +
 	"\aamender\x18\x05 \x01(\v2\x1b.floatilla.v2.AmenderResultH\x00R\aamender\x128\n" +
 	"\bci_fixer\x18\x06 \x01(\v2\x1b.floatilla.v2.CiFixerResultH\x00R\aciFixerB\b\n" +
-	"\x06result\"\x8a\x01\n" +
+	"\x06result\"\xc5\x01\n" +
 	"\x0fReadinessResult\x128\n" +
-	"\averdict\x18\x01 \x01(\x0e2\x1e.floatilla.v2.ReadinessVerdictR\averdict\x12'\n" +
-	"\x0ffailed_criteria\x18\x02 \x03(\tR\x0efailedCriteria\x12\x14\n" +
-	"\x05notes\x18\x03 \x01(\tR\x05notes\"\x8b\x01\n" +
+	"\averdict\x18\x01 \x01(\x0e2\x1e.floatilla.v2.ReadinessVerdictR\averdict\x12+\n" +
+	"\x0ffailed_criteria\x18\x02 \x03(\tB\x02\x18\x01R\x0efailedCriteria\x12\x14\n" +
+	"\x05notes\x18\x03 \x01(\tR\x05notes\x125\n" +
+	"\x06failed\x18\x04 \x03(\v2\x1d.floatilla.v2.FailedCriterionR\x06failed\"9\n" +
+	"\x0fFailedCriterion\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x8b\x01\n" +
 	"\rRefinerResult\x126\n" +
 	"\awaiting\x18\x01 \x01(\v2\x1a.floatilla.v2.RefinerRoundH\x00R\awaiting\x127\n" +
 	"\arefined\x18\x02 \x01(\v2\x1b.floatilla.v2.RefinedTicketH\x00R\arefinedB\t\n" +
@@ -1348,7 +1438,7 @@ const file_floatilla_v2_result_proto_rawDesc = "" +
 	"\bhead_sha\x18\x02 \x01(\tR\aheadSha\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x121\n" +
 	"\bfindings\x18\x04 \x03(\v2\x15.floatilla.v2.FindingR\bfindings\x12\x1b\n" +
-	"\treview_id\x18\x05 \x01(\x03R\breviewId\"\x87\x02\n" +
+	"\treview_id\x18\x05 \x01(\x03R\breviewId\"\xd2\x02\n" +
 	"\aFinding\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\bseverity\x18\x02 \x01(\x0e2\x1d.floatilla.v2.FindingSeverityR\bseverity\x122\n" +
@@ -1356,7 +1446,8 @@ const file_floatilla_v2_result_proto_rawDesc = "" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x12&\n" +
 	"\x0erecommendation\x18\x05 \x01(\tR\x0erecommendation\x12\x14\n" +
 	"\x05patch\x18\x06 \x01(\tR\x05patch\x12)\n" +
-	"\x10occurrence_count\x18\a \x01(\x05R\x0foccurrenceCount\"X\n" +
+	"\x10occurrence_count\x18\a \x01(\x05R\x0foccurrenceCount\x12I\n" +
+	"\x14additional_locations\x18\b \x03(\v2\x16.floatilla.v2.LocationR\x13additionalLocations\"X\n" +
 	"\bLocation\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1d\n" +
 	"\n" +
@@ -1369,11 +1460,12 @@ const file_floatilla_v2_result_proto_rawDesc = "" +
 	"\x0fDeferredFinding\x12\x1d\n" +
 	"\n" +
 	"finding_id\x18\x01 \x01(\tR\tfindingId\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x80\x01\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xae\x01\n" +
 	"\rCiFixerResult\x126\n" +
 	"\aoutcome\x18\x01 \x01(\x0e2\x1c.floatilla.v2.CiFixerOutcomeR\aoutcome\x12\x1c\n" +
 	"\tdiagnosis\x18\x02 \x01(\tR\tdiagnosis\x12\x19\n" +
-	"\bhead_sha\x18\x03 \x01(\tR\aheadSha*s\n" +
+	"\bhead_sha\x18\x03 \x01(\tR\aheadSha\x12,\n" +
+	"\x12test_files_touched\x18\x04 \x03(\tR\x10testFilesTouched*s\n" +
 	"\x10ReadinessVerdict\x12!\n" +
 	"\x1dREADINESS_VERDICT_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17READINESS_VERDICT_READY\x10\x01\x12\x1f\n" +
@@ -1407,7 +1499,7 @@ func file_floatilla_v2_result_proto_rawDescGZIP() []byte {
 }
 
 var file_floatilla_v2_result_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_floatilla_v2_result_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_floatilla_v2_result_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_floatilla_v2_result_proto_goTypes = []any{
 	(ReadinessVerdict)(0),    // 0: floatilla.v2.ReadinessVerdict
 	(ReviewVerdict)(0),       // 1: floatilla.v2.ReviewVerdict
@@ -1415,44 +1507,47 @@ var file_floatilla_v2_result_proto_goTypes = []any{
 	(CiFixerOutcome)(0),      // 3: floatilla.v2.CiFixerOutcome
 	(*AgentResult)(nil),      // 4: floatilla.v2.AgentResult
 	(*ReadinessResult)(nil),  // 5: floatilla.v2.ReadinessResult
-	(*RefinerResult)(nil),    // 6: floatilla.v2.RefinerResult
-	(*RefinerRound)(nil),     // 7: floatilla.v2.RefinerRound
-	(*RefinerQuestion)(nil),  // 8: floatilla.v2.RefinerQuestion
-	(*RefinedTicket)(nil),    // 9: floatilla.v2.RefinedTicket
-	(*CodeWorkerResult)(nil), // 10: floatilla.v2.CodeWorkerResult
-	(*Checkpoint)(nil),       // 11: floatilla.v2.Checkpoint
-	(*ReviewerResult)(nil),   // 12: floatilla.v2.ReviewerResult
-	(*Finding)(nil),          // 13: floatilla.v2.Finding
-	(*Location)(nil),         // 14: floatilla.v2.Location
-	(*AmenderResult)(nil),    // 15: floatilla.v2.AmenderResult
-	(*DeferredFinding)(nil),  // 16: floatilla.v2.DeferredFinding
-	(*CiFixerResult)(nil),    // 17: floatilla.v2.CiFixerResult
-	(*PullRequestRef)(nil),   // 18: floatilla.v2.PullRequestRef
+	(*FailedCriterion)(nil),  // 6: floatilla.v2.FailedCriterion
+	(*RefinerResult)(nil),    // 7: floatilla.v2.RefinerResult
+	(*RefinerRound)(nil),     // 8: floatilla.v2.RefinerRound
+	(*RefinerQuestion)(nil),  // 9: floatilla.v2.RefinerQuestion
+	(*RefinedTicket)(nil),    // 10: floatilla.v2.RefinedTicket
+	(*CodeWorkerResult)(nil), // 11: floatilla.v2.CodeWorkerResult
+	(*Checkpoint)(nil),       // 12: floatilla.v2.Checkpoint
+	(*ReviewerResult)(nil),   // 13: floatilla.v2.ReviewerResult
+	(*Finding)(nil),          // 14: floatilla.v2.Finding
+	(*Location)(nil),         // 15: floatilla.v2.Location
+	(*AmenderResult)(nil),    // 16: floatilla.v2.AmenderResult
+	(*DeferredFinding)(nil),  // 17: floatilla.v2.DeferredFinding
+	(*CiFixerResult)(nil),    // 18: floatilla.v2.CiFixerResult
+	(*PullRequestRef)(nil),   // 19: floatilla.v2.PullRequestRef
 }
 var file_floatilla_v2_result_proto_depIdxs = []int32{
 	5,  // 0: floatilla.v2.AgentResult.readiness:type_name -> floatilla.v2.ReadinessResult
-	6,  // 1: floatilla.v2.AgentResult.refiner:type_name -> floatilla.v2.RefinerResult
-	10, // 2: floatilla.v2.AgentResult.code_worker:type_name -> floatilla.v2.CodeWorkerResult
-	12, // 3: floatilla.v2.AgentResult.reviewer:type_name -> floatilla.v2.ReviewerResult
-	15, // 4: floatilla.v2.AgentResult.amender:type_name -> floatilla.v2.AmenderResult
-	17, // 5: floatilla.v2.AgentResult.ci_fixer:type_name -> floatilla.v2.CiFixerResult
+	7,  // 1: floatilla.v2.AgentResult.refiner:type_name -> floatilla.v2.RefinerResult
+	11, // 2: floatilla.v2.AgentResult.code_worker:type_name -> floatilla.v2.CodeWorkerResult
+	13, // 3: floatilla.v2.AgentResult.reviewer:type_name -> floatilla.v2.ReviewerResult
+	16, // 4: floatilla.v2.AgentResult.amender:type_name -> floatilla.v2.AmenderResult
+	18, // 5: floatilla.v2.AgentResult.ci_fixer:type_name -> floatilla.v2.CiFixerResult
 	0,  // 6: floatilla.v2.ReadinessResult.verdict:type_name -> floatilla.v2.ReadinessVerdict
-	7,  // 7: floatilla.v2.RefinerResult.waiting:type_name -> floatilla.v2.RefinerRound
-	9,  // 8: floatilla.v2.RefinerResult.refined:type_name -> floatilla.v2.RefinedTicket
-	8,  // 9: floatilla.v2.RefinerRound.questions:type_name -> floatilla.v2.RefinerQuestion
-	18, // 10: floatilla.v2.CodeWorkerResult.pull_request:type_name -> floatilla.v2.PullRequestRef
-	11, // 11: floatilla.v2.CodeWorkerResult.checkpoint:type_name -> floatilla.v2.Checkpoint
-	1,  // 12: floatilla.v2.ReviewerResult.verdict:type_name -> floatilla.v2.ReviewVerdict
-	13, // 13: floatilla.v2.ReviewerResult.findings:type_name -> floatilla.v2.Finding
-	2,  // 14: floatilla.v2.Finding.severity:type_name -> floatilla.v2.FindingSeverity
-	14, // 15: floatilla.v2.Finding.location:type_name -> floatilla.v2.Location
-	16, // 16: floatilla.v2.AmenderResult.deferred:type_name -> floatilla.v2.DeferredFinding
-	3,  // 17: floatilla.v2.CiFixerResult.outcome:type_name -> floatilla.v2.CiFixerOutcome
-	18, // [18:18] is the sub-list for method output_type
-	18, // [18:18] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	6,  // 7: floatilla.v2.ReadinessResult.failed:type_name -> floatilla.v2.FailedCriterion
+	8,  // 8: floatilla.v2.RefinerResult.waiting:type_name -> floatilla.v2.RefinerRound
+	10, // 9: floatilla.v2.RefinerResult.refined:type_name -> floatilla.v2.RefinedTicket
+	9,  // 10: floatilla.v2.RefinerRound.questions:type_name -> floatilla.v2.RefinerQuestion
+	19, // 11: floatilla.v2.CodeWorkerResult.pull_request:type_name -> floatilla.v2.PullRequestRef
+	12, // 12: floatilla.v2.CodeWorkerResult.checkpoint:type_name -> floatilla.v2.Checkpoint
+	1,  // 13: floatilla.v2.ReviewerResult.verdict:type_name -> floatilla.v2.ReviewVerdict
+	14, // 14: floatilla.v2.ReviewerResult.findings:type_name -> floatilla.v2.Finding
+	2,  // 15: floatilla.v2.Finding.severity:type_name -> floatilla.v2.FindingSeverity
+	15, // 16: floatilla.v2.Finding.location:type_name -> floatilla.v2.Location
+	15, // 17: floatilla.v2.Finding.additional_locations:type_name -> floatilla.v2.Location
+	17, // 18: floatilla.v2.AmenderResult.deferred:type_name -> floatilla.v2.DeferredFinding
+	3,  // 19: floatilla.v2.CiFixerResult.outcome:type_name -> floatilla.v2.CiFixerOutcome
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_result_proto_init() }
@@ -1469,7 +1564,7 @@ func file_floatilla_v2_result_proto_init() {
 		(*AgentResult_Amender)(nil),
 		(*AgentResult_CiFixer)(nil),
 	}
-	file_floatilla_v2_result_proto_msgTypes[2].OneofWrappers = []any{
+	file_floatilla_v2_result_proto_msgTypes[3].OneofWrappers = []any{
 		(*RefinerResult_Waiting)(nil),
 		(*RefinerResult_Refined)(nil),
 	}
@@ -1479,7 +1574,7 @@ func file_floatilla_v2_result_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_floatilla_v2_result_proto_rawDesc), len(file_floatilla_v2_result_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

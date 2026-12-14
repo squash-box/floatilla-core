@@ -167,6 +167,7 @@ type ActionRequest struct {
 	//	*ActionRequest_PlaneTransition
 	//	*ActionRequest_PlaneCreateSubissue
 	//	*ActionRequest_PlaneLink
+	//	*ActionRequest_PlaneRelate
 	Args          isActionRequest_Args `protobuf_oneof:"args"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -378,6 +379,15 @@ func (x *ActionRequest) GetPlaneLink() *PlaneLink {
 	return nil
 }
 
+func (x *ActionRequest) GetPlaneRelate() *PlaneRelate {
+	if x != nil {
+		if x, ok := x.Args.(*ActionRequest_PlaneRelate); ok {
+			return x.PlaneRelate
+		}
+	}
+	return nil
+}
+
 type isActionRequest_Args interface {
 	isActionRequest_Args()
 }
@@ -426,6 +436,10 @@ type ActionRequest_PlaneLink struct {
 	PlaneLink *PlaneLink `protobuf:"bytes,123,opt,name=plane_link,json=planeLink,proto3,oneof"`
 }
 
+type ActionRequest_PlaneRelate struct {
+	PlaneRelate *PlaneRelate `protobuf:"bytes,124,opt,name=plane_relate,json=planeRelate,proto3,oneof"`
+}
+
 func (*ActionRequest_GithubComment) isActionRequest_Args() {}
 
 func (*ActionRequest_GithubReview) isActionRequest_Args() {}
@@ -447,6 +461,8 @@ func (*ActionRequest_PlaneTransition) isActionRequest_Args() {}
 func (*ActionRequest_PlaneCreateSubissue) isActionRequest_Args() {}
 
 func (*ActionRequest_PlaneLink) isActionRequest_Args() {}
+
+func (*ActionRequest_PlaneRelate) isActionRequest_Args() {}
 
 // Who asked for the action. Exactly one of rule_id or run_id is set, and the
 // source checks the action against that requester's allow-list.
@@ -1300,6 +1316,8 @@ func (x *PlaneCreateSubissue) GetDescriptionHtml() string {
 	return ""
 }
 
+// A web link on a ticket. For a relation between two work items use
+// PlaneRelate.
 type PlaneLink struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Ticket        *TicketRef             `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
@@ -1360,6 +1378,69 @@ func (x *PlaneLink) GetTitle() string {
 	return ""
 }
 
+// A relation between two work items: `ticket` <relation> `related`.
+type PlaneRelate struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Ticket  *TicketRef             `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
+	Related *TicketRef             `protobuf:"bytes,2,opt,name=related,proto3" json:"related,omitempty"`
+	// Plane's relation type, for example "blocked_by", "blocking",
+	// "relates_to" or "duplicate".
+	Relation      string `protobuf:"bytes,3,opt,name=relation,proto3" json:"relation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlaneRelate) Reset() {
+	*x = PlaneRelate{}
+	mi := &file_floatilla_v2_action_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlaneRelate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlaneRelate) ProtoMessage() {}
+
+func (x *PlaneRelate) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_action_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlaneRelate.ProtoReflect.Descriptor instead.
+func (*PlaneRelate) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *PlaneRelate) GetTicket() *TicketRef {
+	if x != nil {
+		return x.Ticket
+	}
+	return nil
+}
+
+func (x *PlaneRelate) GetRelated() *TicketRef {
+	if x != nil {
+		return x.Related
+	}
+	return nil
+}
+
+func (x *PlaneRelate) GetRelation() string {
+	if x != nil {
+		return x.Relation
+	}
+	return ""
+}
+
 // The outcome of an ActionRequest, carried by action.completed and
 // action.failed events.
 type ActionResult struct {
@@ -1386,7 +1467,7 @@ type ActionResult struct {
 
 func (x *ActionResult) Reset() {
 	*x = ActionResult{}
-	mi := &file_floatilla_v2_action_proto_msgTypes[15]
+	mi := &file_floatilla_v2_action_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1479,7 @@ func (x *ActionResult) String() string {
 func (*ActionResult) ProtoMessage() {}
 
 func (x *ActionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_action_proto_msgTypes[15]
+	mi := &file_floatilla_v2_action_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,7 +1492,7 @@ func (x *ActionResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionResult.ProtoReflect.Descriptor instead.
 func (*ActionResult) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{15}
+	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ActionResult) GetActionId() string {
@@ -1541,7 +1622,7 @@ type MintTokenRequest struct {
 
 func (x *MintTokenRequest) Reset() {
 	*x = MintTokenRequest{}
-	mi := &file_floatilla_v2_action_proto_msgTypes[16]
+	mi := &file_floatilla_v2_action_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1553,7 +1634,7 @@ func (x *MintTokenRequest) String() string {
 func (*MintTokenRequest) ProtoMessage() {}
 
 func (x *MintTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_action_proto_msgTypes[16]
+	mi := &file_floatilla_v2_action_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1566,7 +1647,7 @@ func (x *MintTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MintTokenRequest.ProtoReflect.Descriptor instead.
 func (*MintTokenRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{16}
+	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MintTokenRequest) GetRunId() string {
@@ -1599,7 +1680,7 @@ type MintTokenResponse struct {
 
 func (x *MintTokenResponse) Reset() {
 	*x = MintTokenResponse{}
-	mi := &file_floatilla_v2_action_proto_msgTypes[17]
+	mi := &file_floatilla_v2_action_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1611,7 +1692,7 @@ func (x *MintTokenResponse) String() string {
 func (*MintTokenResponse) ProtoMessage() {}
 
 func (x *MintTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_action_proto_msgTypes[17]
+	mi := &file_floatilla_v2_action_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1624,7 +1705,7 @@ func (x *MintTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MintTokenResponse.ProtoReflect.Descriptor instead.
 func (*MintTokenResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{17}
+	return file_floatilla_v2_action_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *MintTokenResponse) GetToken() string {
@@ -1659,7 +1740,7 @@ var File_floatilla_v2_action_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\n" +
-	"\x19floatilla/v2/action.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb4\n" +
+	"\x19floatilla/v2/action.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/options.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\n" +
 	"\n" +
 	"\rActionRequest\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x125\n" +
@@ -1686,7 +1767,8 @@ const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\x10plane_transition\x18y \x01(\v2\x1d.floatilla.v2.PlaneTransitionH\x00R\x0fplaneTransition\x12W\n" +
 	"\x15plane_create_subissue\x18z \x01(\v2!.floatilla.v2.PlaneCreateSubissueH\x00R\x13planeCreateSubissue\x128\n" +
 	"\n" +
-	"plane_link\x18{ \x01(\v2\x17.floatilla.v2.PlaneLinkH\x00R\tplaneLinkB\x06\n" +
+	"plane_link\x18{ \x01(\v2\x17.floatilla.v2.PlaneLinkH\x00R\tplaneLink\x12>\n" +
+	"\fplane_relate\x18| \x01(\v2\x19.floatilla.v2.PlaneRelateH\x00R\vplaneRelateB\x06\n" +
 	"\x04args\"\x9e\x01\n" +
 	"\tRequester\x12\x17\n" +
 	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x12!\n" +
@@ -1762,7 +1844,11 @@ const file_floatilla_v2_action_proto_rawDesc = "" +
 	"\tPlaneLink\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title:\x16\xca\xf3\x18\x12actions.plane.link\"\xf7\x02\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title:\x16\xca\xf3\x18\x12actions.plane.link\"\xa7\x01\n" +
+	"\vPlaneRelate\x12/\n" +
+	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x121\n" +
+	"\arelated\x18\x02 \x01(\v2\x17.floatilla.v2.TicketRefR\arelated\x12\x1a\n" +
+	"\brelation\x18\x03 \x01(\tR\brelation:\x18\xca\xf3\x18\x14actions.plane.relate\"\xf7\x02\n" +
 	"\fActionResult\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x122\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1a.floatilla.v2.ActionStatusR\x06status\x12\x14\n" +
@@ -1811,7 +1897,7 @@ func file_floatilla_v2_action_proto_rawDescGZIP() []byte {
 }
 
 var file_floatilla_v2_action_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_floatilla_v2_action_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_floatilla_v2_action_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_floatilla_v2_action_proto_goTypes = []any{
 	(GithubReviewEvent)(0),          // 0: floatilla.v2.GithubReviewEvent
 	(ActionStatus)(0),               // 1: floatilla.v2.ActionStatus
@@ -1830,20 +1916,21 @@ var file_floatilla_v2_action_proto_goTypes = []any{
 	(*PlaneTransition)(nil),         // 14: floatilla.v2.PlaneTransition
 	(*PlaneCreateSubissue)(nil),     // 15: floatilla.v2.PlaneCreateSubissue
 	(*PlaneLink)(nil),               // 16: floatilla.v2.PlaneLink
-	(*ActionResult)(nil),            // 17: floatilla.v2.ActionResult
-	(*MintTokenRequest)(nil),        // 18: floatilla.v2.MintTokenRequest
-	(*MintTokenResponse)(nil),       // 19: floatilla.v2.MintTokenResponse
-	(Env)(0),                        // 20: floatilla.v2.Env
-	(*timestamppb.Timestamp)(nil),   // 21: google.protobuf.Timestamp
-	(*PullRequestRef)(nil),          // 22: floatilla.v2.PullRequestRef
-	(CheckConclusion)(0),            // 23: floatilla.v2.CheckConclusion
-	(*TicketRef)(nil),               // 24: floatilla.v2.TicketRef
-	(*durationpb.Duration)(nil),     // 25: google.protobuf.Duration
+	(*PlaneRelate)(nil),             // 17: floatilla.v2.PlaneRelate
+	(*ActionResult)(nil),            // 18: floatilla.v2.ActionResult
+	(*MintTokenRequest)(nil),        // 19: floatilla.v2.MintTokenRequest
+	(*MintTokenResponse)(nil),       // 20: floatilla.v2.MintTokenResponse
+	(Env)(0),                        // 21: floatilla.v2.Env
+	(*timestamppb.Timestamp)(nil),   // 22: google.protobuf.Timestamp
+	(*PullRequestRef)(nil),          // 23: floatilla.v2.PullRequestRef
+	(CheckConclusion)(0),            // 24: floatilla.v2.CheckConclusion
+	(*TicketRef)(nil),               // 25: floatilla.v2.TicketRef
+	(*durationpb.Duration)(nil),     // 26: google.protobuf.Duration
 }
 var file_floatilla_v2_action_proto_depIdxs = []int32{
 	3,  // 0: floatilla.v2.ActionRequest.requester:type_name -> floatilla.v2.Requester
-	20, // 1: floatilla.v2.ActionRequest.env:type_name -> floatilla.v2.Env
-	21, // 2: floatilla.v2.ActionRequest.requested_at:type_name -> google.protobuf.Timestamp
+	21, // 1: floatilla.v2.ActionRequest.env:type_name -> floatilla.v2.Env
+	22, // 2: floatilla.v2.ActionRequest.requested_at:type_name -> google.protobuf.Timestamp
 	4,  // 3: floatilla.v2.ActionRequest.preconditions:type_name -> floatilla.v2.Preconditions
 	5,  // 4: floatilla.v2.ActionRequest.github_comment:type_name -> floatilla.v2.GithubComment
 	6,  // 5: floatilla.v2.ActionRequest.github_review:type_name -> floatilla.v2.GithubReview
@@ -1856,27 +1943,30 @@ var file_floatilla_v2_action_proto_depIdxs = []int32{
 	14, // 12: floatilla.v2.ActionRequest.plane_transition:type_name -> floatilla.v2.PlaneTransition
 	15, // 13: floatilla.v2.ActionRequest.plane_create_subissue:type_name -> floatilla.v2.PlaneCreateSubissue
 	16, // 14: floatilla.v2.ActionRequest.plane_link:type_name -> floatilla.v2.PlaneLink
-	22, // 15: floatilla.v2.GithubComment.pull_request:type_name -> floatilla.v2.PullRequestRef
-	22, // 16: floatilla.v2.GithubReview.pull_request:type_name -> floatilla.v2.PullRequestRef
-	0,  // 17: floatilla.v2.GithubReview.event:type_name -> floatilla.v2.GithubReviewEvent
-	7,  // 18: floatilla.v2.GithubReview.comments:type_name -> floatilla.v2.GithubReviewComment
-	22, // 19: floatilla.v2.GithubUpdatePullRequest.pull_request:type_name -> floatilla.v2.PullRequestRef
-	22, // 20: floatilla.v2.GithubEnqueueMerge.pull_request:type_name -> floatilla.v2.PullRequestRef
-	23, // 21: floatilla.v2.GithubCreateCheckRun.conclusion:type_name -> floatilla.v2.CheckConclusion
-	24, // 22: floatilla.v2.PlaneComment.ticket:type_name -> floatilla.v2.TicketRef
-	24, // 23: floatilla.v2.PlaneTransition.ticket:type_name -> floatilla.v2.TicketRef
-	24, // 24: floatilla.v2.PlaneCreateSubissue.parent:type_name -> floatilla.v2.TicketRef
-	24, // 25: floatilla.v2.PlaneLink.ticket:type_name -> floatilla.v2.TicketRef
-	1,  // 26: floatilla.v2.ActionResult.status:type_name -> floatilla.v2.ActionStatus
-	22, // 27: floatilla.v2.ActionResult.pull_request:type_name -> floatilla.v2.PullRequestRef
-	24, // 28: floatilla.v2.ActionResult.ticket:type_name -> floatilla.v2.TicketRef
-	21, // 29: floatilla.v2.MintTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
-	25, // 30: floatilla.v2.MintTokenResponse.refresh_after:type_name -> google.protobuf.Duration
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	17, // 15: floatilla.v2.ActionRequest.plane_relate:type_name -> floatilla.v2.PlaneRelate
+	23, // 16: floatilla.v2.GithubComment.pull_request:type_name -> floatilla.v2.PullRequestRef
+	23, // 17: floatilla.v2.GithubReview.pull_request:type_name -> floatilla.v2.PullRequestRef
+	0,  // 18: floatilla.v2.GithubReview.event:type_name -> floatilla.v2.GithubReviewEvent
+	7,  // 19: floatilla.v2.GithubReview.comments:type_name -> floatilla.v2.GithubReviewComment
+	23, // 20: floatilla.v2.GithubUpdatePullRequest.pull_request:type_name -> floatilla.v2.PullRequestRef
+	23, // 21: floatilla.v2.GithubEnqueueMerge.pull_request:type_name -> floatilla.v2.PullRequestRef
+	24, // 22: floatilla.v2.GithubCreateCheckRun.conclusion:type_name -> floatilla.v2.CheckConclusion
+	25, // 23: floatilla.v2.PlaneComment.ticket:type_name -> floatilla.v2.TicketRef
+	25, // 24: floatilla.v2.PlaneTransition.ticket:type_name -> floatilla.v2.TicketRef
+	25, // 25: floatilla.v2.PlaneCreateSubissue.parent:type_name -> floatilla.v2.TicketRef
+	25, // 26: floatilla.v2.PlaneLink.ticket:type_name -> floatilla.v2.TicketRef
+	25, // 27: floatilla.v2.PlaneRelate.ticket:type_name -> floatilla.v2.TicketRef
+	25, // 28: floatilla.v2.PlaneRelate.related:type_name -> floatilla.v2.TicketRef
+	1,  // 29: floatilla.v2.ActionResult.status:type_name -> floatilla.v2.ActionStatus
+	23, // 30: floatilla.v2.ActionResult.pull_request:type_name -> floatilla.v2.PullRequestRef
+	25, // 31: floatilla.v2.ActionResult.ticket:type_name -> floatilla.v2.TicketRef
+	22, // 32: floatilla.v2.MintTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
+	26, // 33: floatilla.v2.MintTokenResponse.refresh_after:type_name -> google.protobuf.Duration
+	34, // [34:34] is the sub-list for method output_type
+	34, // [34:34] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_action_proto_init() }
@@ -1898,9 +1988,10 @@ func file_floatilla_v2_action_proto_init() {
 		(*ActionRequest_PlaneTransition)(nil),
 		(*ActionRequest_PlaneCreateSubissue)(nil),
 		(*ActionRequest_PlaneLink)(nil),
+		(*ActionRequest_PlaneRelate)(nil),
 	}
 	file_floatilla_v2_action_proto_msgTypes[7].OneofWrappers = []any{}
-	file_floatilla_v2_action_proto_msgTypes[15].OneofWrappers = []any{
+	file_floatilla_v2_action_proto_msgTypes[16].OneofWrappers = []any{
 		(*ActionResult_CommentId)(nil),
 		(*ActionResult_ReviewId)(nil),
 		(*ActionResult_PullRequest)(nil),
@@ -1913,7 +2004,7 @@ func file_floatilla_v2_action_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_floatilla_v2_action_proto_rawDesc), len(file_floatilla_v2_action_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

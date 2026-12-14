@@ -12,21 +12,33 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/squash-box/floatilla-core/gen/go/floatilla/v2;floatillav2";
 
 // The Connect API the CLI and TUI use. The CLI never talks to NATS.
+//
+// Errors use Connect codes: NotFound for an unknown run, work item, PR or
+// round; FailedPrecondition when the target is no longer in a state that
+// allows the call (StopRun on a finished run, AnswerPrompt on a round
+// already answered); InvalidArgument for a malformed request. A PR action
+// not allowed from the PR's stage is not an error: PrActionResponse carries
+// refused_reason.
 service GatewayService {
   // Publishes src.cli.dispatch.requested.
   rpc Dispatch(DispatchRequest) returns (DispatchResponse);
   rpc ListWorkItems(ListWorkItemsRequest) returns (ListWorkItemsResponse);
   rpc GetWorkItem(GetWorkItemRequest) returns (GetWorkItemResponse);
-  // Live events, optionally filtered. Replays from `since` first, if set.
+  // Live events and, optionally, work item updates. Resumes after
+  // after_cursor if set; see WatchEventsRequest.
   rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
   rpc StopRun(StopRunRequest) returns (StopRunResponse);
   // Header data for the TUI: health, concurrency, pause, usage.
   rpc GetStackStatus(GetStackStatusRequest) returns (GetStackStatusResponse);
   // Plane ticket search for the dispatch dialog (through source-plane).
   rpc SearchTickets(SearchTicketsRequest) returns (SearchTicketsResponse);
+  // The entries so far; for a run still in progress, complete is false and
+  // the caller polls with after_seq (or watches log.<run_id> events).
   rpc GetTranscript(GetTranscriptRequest) returns (GetTranscriptResponse);
   // Answers a refiner round: posts one Plane comment as the human (M2).
   rpc AnswerPrompt(AnswerPromptRequest) returns (AnswerPromptResponse);
+  // The PR stage actions and whether each is allowed now, for the menu.
+  rpc GetPrActions(GetPrActionsRequest) returns (GetPrActionsResponse);
   // A PR stage action; publishes src.cli.pr_action.requested (M2).
   rpc PrAction(PrActionRequest) returns (PrActionResponse);
   // Posts the checkpoint and dispatches with resume_from (M3).
@@ -36,13 +48,18 @@ service GatewayService {
 }
 
 message DispatchRequest {
+  // dispatch.ticket needs only key; the gateway fills in the rest.
   CliDispatch dispatch = 1;
 }
 
 message DispatchResponse {
-  // The published event's ID; also the work item's correlation when new.
+  // The published event's ID.
   string event_id = 1;
+  // The work item's correlation: plane:<KEY>.
   string correlation_id = 2;
+  // True when the same dispatch was already accepted (same event ID); no
+  // new event was published.
+  bool duplicate = 3;
 }
 
 // --- Work items ---
@@ -59,11 +76,13 @@ enum WorkItemStatus {
 }
 
 message WorkItem {
+  // plane:<KEY>, for example "plane:FLOAT-31", so the CLI can turn a ticket
+  // key into a correlation.
   string correlation_id = 1;
   TicketRef ticket = 2;
   string title = 3;
   string repo = 4;
-  repeated PullRequestRef pull_requests = 5;
+  repeated PullRequestSummary pull_requests = 5;
   Stage stage = 6;
   WorkItemStatus status = 7;
   google.protobuf.Timestamp stage_entered_at = 8;
@@ -74,18 +93,55 @@ message WorkItem {
   int32 review_cycle_cap = 12;
   Usage cost = 13;
   google.protobuf.Timestamp updated_at = 14;
+  // The ticket's Plane state name, for example "In Progress".
+  string plane_state = 15;
+  // Set when status is STALLED.
+  StallReason stall_reason = 16;
+  // Why the item is in its status, for the row: for example "refiner round
+  // 2 waiting" for NEEDS_YOU, "held by squash-box" for HELD.
+  string status_reason = 17;
+  // When the item stalls if it stays in this stage; unset if no limit.
+  google.protobuf.Timestamp stage_deadline = 18;
+  // W3C trace ID (32 hex) of the correlation's latest trace.
+  string trace_id = 19;
+}
+
+message PullRequestSummary {
+  PullRequestRef ref = 1;
+  bool draft = 2;
+  PullRequestState state = 3;
+  string head_sha = 4;
+  // Latest check suite conclusion on head_sha; unspecified while running.
+  CheckConclusion ci = 5;
+}
+
+enum PullRequestState {
+  PULL_REQUEST_STATE_UNSPECIFIED = 0;
+  PULL_REQUEST_STATE_OPEN = 1;
+  PULL_REQUEST_STATE_CLOSED = 2;
+  PULL_REQUEST_STATE_MERGED = 3;
 }
 
 message ListWorkItemsRequest {
-  // Empty for all.
+  // Filters; empty for all. Filters combine with AND, values within one
+  // filter with OR.
   repeated WorkItemStatus statuses = 1;
   int32 page_size = 2;
   string page_token = 3;
+  // "owner/name".
+  repeated string repos = 4;
+  // Items whose active run is one of these kinds.
+  repeated string agent_kinds = 5;
+  // Free text over ticket key and title.
+  string query = 6;
 }
 
 message ListWorkItemsResponse {
   repeated WorkItem work_items = 1;
   string next_page_token = 2;
+  // The ledger position this list reflects. Pass it to WatchEvents as
+  // after_cursor to watch from here with no gap.
+  string cursor = 3;
 }
 
 message GetWorkItemRequest {
@@ -101,12 +157,34 @@ message GetWorkItemResponse {
   repeated ReviewCycle review_cycles = 5;
   // The latest refiner round while the item needs you.
   RefinerRound pending_round = 6;
+  // As ListWorkItemsResponse.cursor.
+  string cursor = 7;
 }
 
+// A run in any state. The manifest is set only once the run has ended.
 message RunSummary {
   RunManifest manifest = 1;
   AgentResult result = 2;
   string summary = 3;
+  string run_id = 4;
+  string agent_kind = 5;
+  string agent_version = 6;
+  RunState state = 7;
+  google.protobuf.Timestamp started_at = 8;
+  google.protobuf.Timestamp ended_at = 9;
+  // Set when state is FAILED.
+  FailureReason failure_reason = 10;
+  // Kept current while the run is in progress.
+  Usage usage = 11;
+  string trace_id = 12;
+}
+
+enum RunState {
+  RUN_STATE_UNSPECIFIED = 0;
+  RUN_STATE_QUEUED = 1;
+  RUN_STATE_RUNNING = 2;
+  RUN_STATE_COMPLETED = 3;
+  RUN_STATE_FAILED = 4;
 }
 
 message ReviewCycle {
@@ -115,23 +193,49 @@ message ReviewCycle {
   ReviewerResult review = 3;
   // Findings the amender resolved in this cycle.
   repeated string resolved_finding_ids = 4;
+  // Findings the amender deferred in this cycle, with reasons.
+  repeated DeferredFinding deferred = 5;
+  string amender_run_id = 6;
 }
 
 // --- Events ---
 
 message WatchEventsRequest {
   // NATS subject filters, for example "agent.>" or "src.github.>". Empty for
-  // everything the gateway exposes (src.>, agent.>).
+  // everything the gateway exposes (src.>, agent.>). From M4, lab.>
+  // subjects are accepted too (the event flow's env filter).
   repeated string subjects = 1;
   // Only this work item.
   string correlation_id = 2;
-  google.protobuf.Timestamp since = 3;
+  // Deprecated: use after_cursor. Source time is not ordered, so resuming
+  // by it can miss events.
+  google.protobuf.Timestamp since = 3 [deprecated = true];
+  // Resume after this cursor (from a WatchEventsResponse, or from
+  // ListWorkItems/GetWorkItem for a gap-free list-then-watch). Nothing at
+  // or before it is sent again. Empty for live only.
+  string after_cursor = 4;
+  // Also send each work item after the ledger has applied an event to it.
+  bool include_work_items = 5;
+  // Keep Event.raw. Stripped by default.
+  bool include_raw = 6;
 }
 
 message WatchEventsResponse {
-  Event event = 1;
-  // The NATS subject it was published on.
+  oneof update {
+    Event event = 1;
+    // Sent after the ledger applies an event, if include_work_items.
+    WorkItem work_item = 3;
+    // Sent periodically when there is nothing else, to advance the cursor.
+    WatchHeartbeat heartbeat = 5;
+  }
+  // The NATS subject the event was published on; set with event only.
   string bus_subject = 2;
+  // Opaque. Position of this response; pass it as after_cursor to resume.
+  string cursor = 4;
+}
+
+message WatchHeartbeat {
+  google.protobuf.Timestamp at = 1;
 }
 
 // --- Runs ---
@@ -152,7 +256,8 @@ message GetTranscriptRequest {
 
 message GetTranscriptResponse {
   repeated TranscriptEntry entries = 1;
-  // False when there are more entries after the last one returned.
+  // False when there are more entries after the last one returned, or the
+  // run is still in progress.
   bool complete = 2;
 }
 
@@ -169,6 +274,8 @@ message GetStackStatusResponse {
   // Subscription usage in the current window, estimated from the ledger.
   Usage usage = 6;
   google.protobuf.Timestamp usage_window_start = 7;
+  // The deployment name, as on every Event.
+  string deployment = 8;
 }
 
 message ServiceHealth {
@@ -219,6 +326,26 @@ message AnswerPromptResponse {
 }
 
 // --- PR stage control ---
+
+message GetPrActionsRequest {
+  PullRequestRef pull_request = 1;
+}
+
+message GetPrActionsResponse {
+  // The PR's stage (a work item with several PRs has a stage per PR).
+  Stage current_stage = 1;
+  // Every action, allowed or not.
+  repeated PrActionOption options = 2;
+}
+
+message PrActionOption {
+  PrActionKind action = 1;
+  bool allowed = 2;
+  // Why it isn't allowed; or, when allowed, what it will do.
+  string reason = 3;
+  // Ask the user to confirm first (for example CLOSE, REVERT).
+  bool needs_confirmation = 4;
+}
 
 message PrActionRequest {
   CliPrAction action = 1;

@@ -23,6 +23,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GitAccess int32
+
+const (
+	// Treated as NONE.
+	GitAccess_GIT_ACCESS_UNSPECIFIED GitAccess = 0
+	GitAccess_GIT_ACCESS_NONE        GitAccess = 1
+	// Clone and fetch only, for example the reviewer.
+	GitAccess_GIT_ACCESS_READ GitAccess = 2
+	// Push to the run's branch: code-worker, amender, ci-fixer.
+	GitAccess_GIT_ACCESS_PUSH GitAccess = 3
+)
+
+// Enum value maps for GitAccess.
+var (
+	GitAccess_name = map[int32]string{
+		0: "GIT_ACCESS_UNSPECIFIED",
+		1: "GIT_ACCESS_NONE",
+		2: "GIT_ACCESS_READ",
+		3: "GIT_ACCESS_PUSH",
+	}
+	GitAccess_value = map[string]int32{
+		"GIT_ACCESS_UNSPECIFIED": 0,
+		"GIT_ACCESS_NONE":        1,
+		"GIT_ACCESS_READ":        2,
+		"GIT_ACCESS_PUSH":        3,
+	}
+)
+
+func (x GitAccess) Enum() *GitAccess {
+	p := new(GitAccess)
+	*p = x
+	return p
+}
+
+func (x GitAccess) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (GitAccess) Descriptor() protoreflect.EnumDescriptor {
+	return file_floatilla_v2_agentdef_proto_enumTypes[0].Descriptor()
+}
+
+func (GitAccess) Type() protoreflect.EnumType {
+	return &file_floatilla_v2_agentdef_proto_enumTypes[0]
+}
+
+func (x GitAccess) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use GitAccess.Descriptor instead.
+func (GitAccess) EnumDescriptor() ([]byte, []int) {
+	return file_floatilla_v2_agentdef_proto_rawDescGZIP(), []int{0}
+}
+
 type Harness int32
 
 const (
@@ -57,11 +112,11 @@ func (x Harness) String() string {
 }
 
 func (Harness) Descriptor() protoreflect.EnumDescriptor {
-	return file_floatilla_v2_agentdef_proto_enumTypes[0].Descriptor()
+	return file_floatilla_v2_agentdef_proto_enumTypes[1].Descriptor()
 }
 
 func (Harness) Type() protoreflect.EnumType {
-	return &file_floatilla_v2_agentdef_proto_enumTypes[0]
+	return &file_floatilla_v2_agentdef_proto_enumTypes[1]
 }
 
 func (x Harness) Number() protoreflect.EnumNumber {
@@ -70,7 +125,7 @@ func (x Harness) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Harness.Descriptor instead.
 func (Harness) EnumDescriptor() ([]byte, []int) {
-	return file_floatilla_v2_agentdef_proto_rawDescGZIP(), []int{0}
+	return file_floatilla_v2_agentdef_proto_rawDescGZIP(), []int{1}
 }
 
 // The schema of an agent definition file in floatilla-agents
@@ -78,7 +133,8 @@ func (Harness) EnumDescriptor() ([]byte, []int) {
 // message (field names in lowerCamelCase or snake_case).
 type AgentDefinition struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// For example "reviewer". Also the {agent_kind} in bus subjects.
+	// For example "reviewer". Also the {agent_kind} in bus subjects, so it
+	// must match ^[a-z][a-z0-9-]*$.
 	Kind        string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	// Sandbox image, by digest or tag.
@@ -103,7 +159,10 @@ type AgentDefinition struct {
 	Budget      *Budget              `protobuf:"bytes,12,opt,name=budget,proto3" json:"budget,omitempty"`
 	Timeout     *durationpb.Duration `protobuf:"bytes,13,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	// Context the run receives. The reviewer sets exclude_coder_runs.
-	Context       *ContextPolicy `protobuf:"bytes,14,opt,name=context,proto3" json:"context,omitempty"`
+	Context *ContextPolicy `protobuf:"bytes,14,opt,name=context,proto3" json:"context,omitempty"`
+	// What the run's git credentials allow. Enforced by the sidecar (token
+	// scope) and by the source.
+	Git           GitAccess `protobuf:"varint,15,opt,name=git,proto3,enum=floatilla.v2.GitAccess" json:"git,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -234,6 +293,13 @@ func (x *AgentDefinition) GetContext() *ContextPolicy {
 		return x.Context
 	}
 	return nil
+}
+
+func (x *AgentDefinition) GetGit() GitAccess {
+	if x != nil {
+		return x.Git
+	}
+	return GitAccess_GIT_ACCESS_UNSPECIFIED
 }
 
 type Model struct {
@@ -416,7 +482,7 @@ var File_floatilla_v2_agentdef_proto protoreflect.FileDescriptor
 
 const file_floatilla_v2_agentdef_proto_rawDesc = "" +
 	"\n" +
-	"\x1bfloatilla/v2/agentdef.proto\x12\ffloatilla.v2\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xfd\x03\n" +
+	"\x1bfloatilla/v2/agentdef.proto\x12\ffloatilla.v2\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xa8\x04\n" +
 	"\x0fAgentDefinition\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x14\n" +
@@ -432,7 +498,8 @@ const file_floatilla_v2_agentdef_proto_rawDesc = "" +
 	"\fegress_allow\x18\v \x03(\tR\vegressAllow\x12,\n" +
 	"\x06budget\x18\f \x01(\v2\x14.floatilla.v2.BudgetR\x06budget\x123\n" +
 	"\atimeout\x18\r \x01(\v2\x19.google.protobuf.DurationR\atimeout\x125\n" +
-	"\acontext\x18\x0e \x01(\v2\x1b.floatilla.v2.ContextPolicyR\acontext\"h\n" +
+	"\acontext\x18\x0e \x01(\v2\x1b.floatilla.v2.ContextPolicyR\acontext\x12)\n" +
+	"\x03git\x18\x0f \x01(\x0e2\x17.floatilla.v2.GitAccessR\x03git\"h\n" +
 	"\x05Model\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x123\n" +
@@ -445,7 +512,12 @@ const file_floatilla_v2_agentdef_proto_rawDesc = "" +
 	"\tmax_turns\x18\x03 \x01(\x05R\bmaxTurns\"Z\n" +
 	"\rContextPolicy\x12,\n" +
 	"\x12exclude_coder_runs\x18\x01 \x01(\bR\x10excludeCoderRuns\x12\x1b\n" +
-	"\tmax_bytes\x18\x02 \x01(\x03R\bmaxBytes*V\n" +
+	"\tmax_bytes\x18\x02 \x01(\x03R\bmaxBytes*f\n" +
+	"\tGitAccess\x12\x1a\n" +
+	"\x16GIT_ACCESS_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fGIT_ACCESS_NONE\x10\x01\x12\x13\n" +
+	"\x0fGIT_ACCESS_READ\x10\x02\x12\x13\n" +
+	"\x0fGIT_ACCESS_PUSH\x10\x03*V\n" +
 	"\aHarness\x12\x17\n" +
 	"\x13HARNESS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18HARNESS_CLAUDE_AGENT_SDK\x10\x01\x12\x14\n" +
@@ -463,29 +535,31 @@ func file_floatilla_v2_agentdef_proto_rawDescGZIP() []byte {
 	return file_floatilla_v2_agentdef_proto_rawDescData
 }
 
-var file_floatilla_v2_agentdef_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_floatilla_v2_agentdef_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_floatilla_v2_agentdef_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_floatilla_v2_agentdef_proto_goTypes = []any{
-	(Harness)(0),                // 0: floatilla.v2.Harness
-	(*AgentDefinition)(nil),     // 1: floatilla.v2.AgentDefinition
-	(*Model)(nil),               // 2: floatilla.v2.Model
-	(*Budget)(nil),              // 3: floatilla.v2.Budget
-	(*ContextPolicy)(nil),       // 4: floatilla.v2.ContextPolicy
-	(*durationpb.Duration)(nil), // 5: google.protobuf.Duration
-	(*structpb.Struct)(nil),     // 6: google.protobuf.Struct
+	(GitAccess)(0),              // 0: floatilla.v2.GitAccess
+	(Harness)(0),                // 1: floatilla.v2.Harness
+	(*AgentDefinition)(nil),     // 2: floatilla.v2.AgentDefinition
+	(*Model)(nil),               // 3: floatilla.v2.Model
+	(*Budget)(nil),              // 4: floatilla.v2.Budget
+	(*ContextPolicy)(nil),       // 5: floatilla.v2.ContextPolicy
+	(*durationpb.Duration)(nil), // 6: google.protobuf.Duration
+	(*structpb.Struct)(nil),     // 7: google.protobuf.Struct
 }
 var file_floatilla_v2_agentdef_proto_depIdxs = []int32{
-	0, // 0: floatilla.v2.AgentDefinition.harness:type_name -> floatilla.v2.Harness
-	2, // 1: floatilla.v2.AgentDefinition.model:type_name -> floatilla.v2.Model
-	3, // 2: floatilla.v2.AgentDefinition.budget:type_name -> floatilla.v2.Budget
-	5, // 3: floatilla.v2.AgentDefinition.timeout:type_name -> google.protobuf.Duration
-	4, // 4: floatilla.v2.AgentDefinition.context:type_name -> floatilla.v2.ContextPolicy
-	6, // 5: floatilla.v2.Model.settings:type_name -> google.protobuf.Struct
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	1, // 0: floatilla.v2.AgentDefinition.harness:type_name -> floatilla.v2.Harness
+	3, // 1: floatilla.v2.AgentDefinition.model:type_name -> floatilla.v2.Model
+	4, // 2: floatilla.v2.AgentDefinition.budget:type_name -> floatilla.v2.Budget
+	6, // 3: floatilla.v2.AgentDefinition.timeout:type_name -> google.protobuf.Duration
+	5, // 4: floatilla.v2.AgentDefinition.context:type_name -> floatilla.v2.ContextPolicy
+	0, // 5: floatilla.v2.AgentDefinition.git:type_name -> floatilla.v2.GitAccess
+	7, // 6: floatilla.v2.Model.settings:type_name -> google.protobuf.Struct
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_agentdef_proto_init() }
@@ -498,7 +572,7 @@ func file_floatilla_v2_agentdef_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_floatilla_v2_agentdef_proto_rawDesc), len(file_floatilla_v2_agentdef_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,

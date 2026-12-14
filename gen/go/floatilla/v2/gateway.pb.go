@@ -86,9 +86,117 @@ func (WorkItemStatus) EnumDescriptor() ([]byte, []int) {
 	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{0}
 }
 
+type PullRequestState int32
+
+const (
+	PullRequestState_PULL_REQUEST_STATE_UNSPECIFIED PullRequestState = 0
+	PullRequestState_PULL_REQUEST_STATE_OPEN        PullRequestState = 1
+	PullRequestState_PULL_REQUEST_STATE_CLOSED      PullRequestState = 2
+	PullRequestState_PULL_REQUEST_STATE_MERGED      PullRequestState = 3
+)
+
+// Enum value maps for PullRequestState.
+var (
+	PullRequestState_name = map[int32]string{
+		0: "PULL_REQUEST_STATE_UNSPECIFIED",
+		1: "PULL_REQUEST_STATE_OPEN",
+		2: "PULL_REQUEST_STATE_CLOSED",
+		3: "PULL_REQUEST_STATE_MERGED",
+	}
+	PullRequestState_value = map[string]int32{
+		"PULL_REQUEST_STATE_UNSPECIFIED": 0,
+		"PULL_REQUEST_STATE_OPEN":        1,
+		"PULL_REQUEST_STATE_CLOSED":      2,
+		"PULL_REQUEST_STATE_MERGED":      3,
+	}
+)
+
+func (x PullRequestState) Enum() *PullRequestState {
+	p := new(PullRequestState)
+	*p = x
+	return p
+}
+
+func (x PullRequestState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PullRequestState) Descriptor() protoreflect.EnumDescriptor {
+	return file_floatilla_v2_gateway_proto_enumTypes[1].Descriptor()
+}
+
+func (PullRequestState) Type() protoreflect.EnumType {
+	return &file_floatilla_v2_gateway_proto_enumTypes[1]
+}
+
+func (x PullRequestState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PullRequestState.Descriptor instead.
+func (PullRequestState) EnumDescriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{1}
+}
+
+type RunState int32
+
+const (
+	RunState_RUN_STATE_UNSPECIFIED RunState = 0
+	RunState_RUN_STATE_QUEUED      RunState = 1
+	RunState_RUN_STATE_RUNNING     RunState = 2
+	RunState_RUN_STATE_COMPLETED   RunState = 3
+	RunState_RUN_STATE_FAILED      RunState = 4
+)
+
+// Enum value maps for RunState.
+var (
+	RunState_name = map[int32]string{
+		0: "RUN_STATE_UNSPECIFIED",
+		1: "RUN_STATE_QUEUED",
+		2: "RUN_STATE_RUNNING",
+		3: "RUN_STATE_COMPLETED",
+		4: "RUN_STATE_FAILED",
+	}
+	RunState_value = map[string]int32{
+		"RUN_STATE_UNSPECIFIED": 0,
+		"RUN_STATE_QUEUED":      1,
+		"RUN_STATE_RUNNING":     2,
+		"RUN_STATE_COMPLETED":   3,
+		"RUN_STATE_FAILED":      4,
+	}
+)
+
+func (x RunState) Enum() *RunState {
+	p := new(RunState)
+	*p = x
+	return p
+}
+
+func (x RunState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RunState) Descriptor() protoreflect.EnumDescriptor {
+	return file_floatilla_v2_gateway_proto_enumTypes[2].Descriptor()
+}
+
+func (RunState) Type() protoreflect.EnumType {
+	return &file_floatilla_v2_gateway_proto_enumTypes[2]
+}
+
+func (x RunState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RunState.Descriptor instead.
+func (RunState) EnumDescriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{2}
+}
+
 type DispatchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Dispatch      *CliDispatch           `protobuf:"bytes,1,opt,name=dispatch,proto3" json:"dispatch,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// dispatch.ticket needs only key; the gateway fills in the rest.
+	Dispatch      *CliDispatch `protobuf:"bytes,1,opt,name=dispatch,proto3" json:"dispatch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,9 +240,13 @@ func (x *DispatchRequest) GetDispatch() *CliDispatch {
 
 type DispatchResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The published event's ID; also the work item's correlation when new.
-	EventId       string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// The published event's ID.
+	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// The work item's correlation: plane:<KEY>.
 	CorrelationId string `protobuf:"bytes,2,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
+	// True when the same dispatch was already accepted (same event ID); no
+	// new event was published.
+	Duplicate     bool `protobuf:"varint,3,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -183,13 +295,22 @@ func (x *DispatchResponse) GetCorrelationId() string {
 	return ""
 }
 
+func (x *DispatchResponse) GetDuplicate() bool {
+	if x != nil {
+		return x.Duplicate
+	}
+	return false
+}
+
 type WorkItem struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// plane:<KEY>, for example "plane:FLOAT-31", so the CLI can turn a ticket
+	// key into a correlation.
 	CorrelationId  string                 `protobuf:"bytes,1,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
 	Ticket         *TicketRef             `protobuf:"bytes,2,opt,name=ticket,proto3" json:"ticket,omitempty"`
 	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Repo           string                 `protobuf:"bytes,4,opt,name=repo,proto3" json:"repo,omitempty"`
-	PullRequests   []*PullRequestRef      `protobuf:"bytes,5,rep,name=pull_requests,json=pullRequests,proto3" json:"pull_requests,omitempty"`
+	PullRequests   []*PullRequestSummary  `protobuf:"bytes,5,rep,name=pull_requests,json=pullRequests,proto3" json:"pull_requests,omitempty"`
 	Stage          Stage                  `protobuf:"varint,6,opt,name=stage,proto3,enum=floatilla.v2.Stage" json:"stage,omitempty"`
 	Status         WorkItemStatus         `protobuf:"varint,7,opt,name=status,proto3,enum=floatilla.v2.WorkItemStatus" json:"status,omitempty"`
 	StageEnteredAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=stage_entered_at,json=stageEnteredAt,proto3" json:"stage_entered_at,omitempty"`
@@ -200,8 +321,19 @@ type WorkItem struct {
 	ReviewCycleCap  int32                  `protobuf:"varint,12,opt,name=review_cycle_cap,json=reviewCycleCap,proto3" json:"review_cycle_cap,omitempty"`
 	Cost            *Usage                 `protobuf:"bytes,13,opt,name=cost,proto3" json:"cost,omitempty"`
 	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The ticket's Plane state name, for example "In Progress".
+	PlaneState string `protobuf:"bytes,15,opt,name=plane_state,json=planeState,proto3" json:"plane_state,omitempty"`
+	// Set when status is STALLED.
+	StallReason StallReason `protobuf:"varint,16,opt,name=stall_reason,json=stallReason,proto3,enum=floatilla.v2.StallReason" json:"stall_reason,omitempty"`
+	// Why the item is in its status, for the row: for example "refiner round
+	// 2 waiting" for NEEDS_YOU, "held by squash-box" for HELD.
+	StatusReason string `protobuf:"bytes,17,opt,name=status_reason,json=statusReason,proto3" json:"status_reason,omitempty"`
+	// When the item stalls if it stays in this stage; unset if no limit.
+	StageDeadline *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=stage_deadline,json=stageDeadline,proto3" json:"stage_deadline,omitempty"`
+	// W3C trace ID (32 hex) of the correlation's latest trace.
+	TraceId       string `protobuf:"bytes,19,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WorkItem) Reset() {
@@ -262,7 +394,7 @@ func (x *WorkItem) GetRepo() string {
 	return ""
 }
 
-func (x *WorkItem) GetPullRequests() []*PullRequestRef {
+func (x *WorkItem) GetPullRequests() []*PullRequestSummary {
 	if x != nil {
 		return x.PullRequests
 	}
@@ -332,19 +464,138 @@ func (x *WorkItem) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *WorkItem) GetPlaneState() string {
+	if x != nil {
+		return x.PlaneState
+	}
+	return ""
+}
+
+func (x *WorkItem) GetStallReason() StallReason {
+	if x != nil {
+		return x.StallReason
+	}
+	return StallReason_STALL_REASON_UNSPECIFIED
+}
+
+func (x *WorkItem) GetStatusReason() string {
+	if x != nil {
+		return x.StatusReason
+	}
+	return ""
+}
+
+func (x *WorkItem) GetStageDeadline() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StageDeadline
+	}
+	return nil
+}
+
+func (x *WorkItem) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+type PullRequestSummary struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Ref     *PullRequestRef        `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Draft   bool                   `protobuf:"varint,2,opt,name=draft,proto3" json:"draft,omitempty"`
+	State   PullRequestState       `protobuf:"varint,3,opt,name=state,proto3,enum=floatilla.v2.PullRequestState" json:"state,omitempty"`
+	HeadSha string                 `protobuf:"bytes,4,opt,name=head_sha,json=headSha,proto3" json:"head_sha,omitempty"`
+	// Latest check suite conclusion on head_sha; unspecified while running.
+	Ci            CheckConclusion `protobuf:"varint,5,opt,name=ci,proto3,enum=floatilla.v2.CheckConclusion" json:"ci,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullRequestSummary) Reset() {
+	*x = PullRequestSummary{}
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullRequestSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullRequestSummary) ProtoMessage() {}
+
+func (x *PullRequestSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullRequestSummary.ProtoReflect.Descriptor instead.
+func (*PullRequestSummary) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PullRequestSummary) GetRef() *PullRequestRef {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *PullRequestSummary) GetDraft() bool {
+	if x != nil {
+		return x.Draft
+	}
+	return false
+}
+
+func (x *PullRequestSummary) GetState() PullRequestState {
+	if x != nil {
+		return x.State
+	}
+	return PullRequestState_PULL_REQUEST_STATE_UNSPECIFIED
+}
+
+func (x *PullRequestSummary) GetHeadSha() string {
+	if x != nil {
+		return x.HeadSha
+	}
+	return ""
+}
+
+func (x *PullRequestSummary) GetCi() CheckConclusion {
+	if x != nil {
+		return x.Ci
+	}
+	return CheckConclusion_CHECK_CONCLUSION_UNSPECIFIED
+}
+
 type ListWorkItemsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty for all.
-	Statuses      []WorkItemStatus `protobuf:"varint,1,rep,packed,name=statuses,proto3,enum=floatilla.v2.WorkItemStatus" json:"statuses,omitempty"`
-	PageSize      int32            `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string           `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Filters; empty for all. Filters combine with AND, values within one
+	// filter with OR.
+	Statuses  []WorkItemStatus `protobuf:"varint,1,rep,packed,name=statuses,proto3,enum=floatilla.v2.WorkItemStatus" json:"statuses,omitempty"`
+	PageSize  int32            `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken string           `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// "owner/name".
+	Repos []string `protobuf:"bytes,4,rep,name=repos,proto3" json:"repos,omitempty"`
+	// Items whose active run is one of these kinds.
+	AgentKinds []string `protobuf:"bytes,5,rep,name=agent_kinds,json=agentKinds,proto3" json:"agent_kinds,omitempty"`
+	// Free text over ticket key and title.
+	Query         string `protobuf:"bytes,6,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListWorkItemsRequest) Reset() {
 	*x = ListWorkItemsRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[3]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +607,7 @@ func (x *ListWorkItemsRequest) String() string {
 func (*ListWorkItemsRequest) ProtoMessage() {}
 
 func (x *ListWorkItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[3]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +620,7 @@ func (x *ListWorkItemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkItemsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkItemsRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{3}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListWorkItemsRequest) GetStatuses() []WorkItemStatus {
@@ -393,17 +644,41 @@ func (x *ListWorkItemsRequest) GetPageToken() string {
 	return ""
 }
 
+func (x *ListWorkItemsRequest) GetRepos() []string {
+	if x != nil {
+		return x.Repos
+	}
+	return nil
+}
+
+func (x *ListWorkItemsRequest) GetAgentKinds() []string {
+	if x != nil {
+		return x.AgentKinds
+	}
+	return nil
+}
+
+func (x *ListWorkItemsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
 type ListWorkItemsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WorkItems     []*WorkItem            `protobuf:"bytes,1,rep,name=work_items,json=workItems,proto3" json:"work_items,omitempty"`
 	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	// The ledger position this list reflects. Pass it to WatchEvents as
+	// after_cursor to watch from here with no gap.
+	Cursor        string `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListWorkItemsResponse) Reset() {
 	*x = ListWorkItemsResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[4]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -415,7 +690,7 @@ func (x *ListWorkItemsResponse) String() string {
 func (*ListWorkItemsResponse) ProtoMessage() {}
 
 func (x *ListWorkItemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[4]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -428,7 +703,7 @@ func (x *ListWorkItemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkItemsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkItemsResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{4}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListWorkItemsResponse) GetWorkItems() []*WorkItem {
@@ -445,6 +720,13 @@ func (x *ListWorkItemsResponse) GetNextPageToken() string {
 	return ""
 }
 
+func (x *ListWorkItemsResponse) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
 type GetWorkItemRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CorrelationId string                 `protobuf:"bytes,1,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
@@ -454,7 +736,7 @@ type GetWorkItemRequest struct {
 
 func (x *GetWorkItemRequest) Reset() {
 	*x = GetWorkItemRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[5]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -466,7 +748,7 @@ func (x *GetWorkItemRequest) String() string {
 func (*GetWorkItemRequest) ProtoMessage() {}
 
 func (x *GetWorkItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[5]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -479,7 +761,7 @@ func (x *GetWorkItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkItemRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkItemRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{5}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetWorkItemRequest) GetCorrelationId() string {
@@ -498,14 +780,16 @@ type GetWorkItemResponse struct {
 	Checkpoints  []*Checkpoint  `protobuf:"bytes,4,rep,name=checkpoints,proto3" json:"checkpoints,omitempty"`
 	ReviewCycles []*ReviewCycle `protobuf:"bytes,5,rep,name=review_cycles,json=reviewCycles,proto3" json:"review_cycles,omitempty"`
 	// The latest refiner round while the item needs you.
-	PendingRound  *RefinerRound `protobuf:"bytes,6,opt,name=pending_round,json=pendingRound,proto3" json:"pending_round,omitempty"`
+	PendingRound *RefinerRound `protobuf:"bytes,6,opt,name=pending_round,json=pendingRound,proto3" json:"pending_round,omitempty"`
+	// As ListWorkItemsResponse.cursor.
+	Cursor        string `protobuf:"bytes,7,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetWorkItemResponse) Reset() {
 	*x = GetWorkItemResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[6]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -517,7 +801,7 @@ func (x *GetWorkItemResponse) String() string {
 func (*GetWorkItemResponse) ProtoMessage() {}
 
 func (x *GetWorkItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[6]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +814,7 @@ func (x *GetWorkItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkItemResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkItemResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{6}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetWorkItemResponse) GetWorkItem() *WorkItem {
@@ -575,18 +859,37 @@ func (x *GetWorkItemResponse) GetPendingRound() *RefinerRound {
 	return nil
 }
 
+func (x *GetWorkItemResponse) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+// A run in any state. The manifest is set only once the run has ended.
 type RunSummary struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Manifest      *RunManifest           `protobuf:"bytes,1,opt,name=manifest,proto3" json:"manifest,omitempty"`
-	Result        *AgentResult           `protobuf:"bytes,2,opt,name=result,proto3" json:"result,omitempty"`
-	Summary       string                 `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Manifest     *RunManifest           `protobuf:"bytes,1,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	Result       *AgentResult           `protobuf:"bytes,2,opt,name=result,proto3" json:"result,omitempty"`
+	Summary      string                 `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	RunId        string                 `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	AgentKind    string                 `protobuf:"bytes,5,opt,name=agent_kind,json=agentKind,proto3" json:"agent_kind,omitempty"`
+	AgentVersion string                 `protobuf:"bytes,6,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	State        RunState               `protobuf:"varint,7,opt,name=state,proto3,enum=floatilla.v2.RunState" json:"state,omitempty"`
+	StartedAt    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	EndedAt      *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	// Set when state is FAILED.
+	FailureReason FailureReason `protobuf:"varint,10,opt,name=failure_reason,json=failureReason,proto3,enum=floatilla.v2.FailureReason" json:"failure_reason,omitempty"`
+	// Kept current while the run is in progress.
+	Usage         *Usage `protobuf:"bytes,11,opt,name=usage,proto3" json:"usage,omitempty"`
+	TraceId       string `protobuf:"bytes,12,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunSummary) Reset() {
 	*x = RunSummary{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[7]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +901,7 @@ func (x *RunSummary) String() string {
 func (*RunSummary) ProtoMessage() {}
 
 func (x *RunSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[7]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +914,7 @@ func (x *RunSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSummary.ProtoReflect.Descriptor instead.
 func (*RunSummary) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{7}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RunSummary) GetManifest() *RunManifest {
@@ -635,6 +938,69 @@ func (x *RunSummary) GetSummary() string {
 	return ""
 }
 
+func (x *RunSummary) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *RunSummary) GetAgentKind() string {
+	if x != nil {
+		return x.AgentKind
+	}
+	return ""
+}
+
+func (x *RunSummary) GetAgentVersion() string {
+	if x != nil {
+		return x.AgentVersion
+	}
+	return ""
+}
+
+func (x *RunSummary) GetState() RunState {
+	if x != nil {
+		return x.State
+	}
+	return RunState_RUN_STATE_UNSPECIFIED
+}
+
+func (x *RunSummary) GetStartedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartedAt
+	}
+	return nil
+}
+
+func (x *RunSummary) GetEndedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndedAt
+	}
+	return nil
+}
+
+func (x *RunSummary) GetFailureReason() FailureReason {
+	if x != nil {
+		return x.FailureReason
+	}
+	return FailureReason_FAILURE_REASON_UNSPECIFIED
+}
+
+func (x *RunSummary) GetUsage() *Usage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *RunSummary) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
 type ReviewCycle struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cycle         int32                  `protobuf:"varint,1,opt,name=cycle,proto3" json:"cycle,omitempty"`
@@ -642,13 +1008,16 @@ type ReviewCycle struct {
 	Review        *ReviewerResult        `protobuf:"bytes,3,opt,name=review,proto3" json:"review,omitempty"`
 	// Findings the amender resolved in this cycle.
 	ResolvedFindingIds []string `protobuf:"bytes,4,rep,name=resolved_finding_ids,json=resolvedFindingIds,proto3" json:"resolved_finding_ids,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Findings the amender deferred in this cycle, with reasons.
+	Deferred      []*DeferredFinding `protobuf:"bytes,5,rep,name=deferred,proto3" json:"deferred,omitempty"`
+	AmenderRunId  string             `protobuf:"bytes,6,opt,name=amender_run_id,json=amenderRunId,proto3" json:"amender_run_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReviewCycle) Reset() {
 	*x = ReviewCycle{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[8]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -660,7 +1029,7 @@ func (x *ReviewCycle) String() string {
 func (*ReviewCycle) ProtoMessage() {}
 
 func (x *ReviewCycle) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[8]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -673,7 +1042,7 @@ func (x *ReviewCycle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewCycle.ProtoReflect.Descriptor instead.
 func (*ReviewCycle) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{8}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReviewCycle) GetCycle() int32 {
@@ -704,21 +1073,48 @@ func (x *ReviewCycle) GetResolvedFindingIds() []string {
 	return nil
 }
 
+func (x *ReviewCycle) GetDeferred() []*DeferredFinding {
+	if x != nil {
+		return x.Deferred
+	}
+	return nil
+}
+
+func (x *ReviewCycle) GetAmenderRunId() string {
+	if x != nil {
+		return x.AmenderRunId
+	}
+	return ""
+}
+
 type WatchEventsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// NATS subject filters, for example "agent.>" or "src.github.>". Empty for
-	// everything the gateway exposes (src.>, agent.>).
+	// everything the gateway exposes (src.>, agent.>). From M4, lab.>
+	// subjects are accepted too (the event flow's env filter).
 	Subjects []string `protobuf:"bytes,1,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// Only this work item.
-	CorrelationId string                 `protobuf:"bytes,2,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
-	Since         *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
+	CorrelationId string `protobuf:"bytes,2,opt,name=correlation_id,json=correlationId,proto3" json:"correlation_id,omitempty"`
+	// Deprecated: use after_cursor. Source time is not ordered, so resuming
+	// by it can miss events.
+	//
+	// Deprecated: Marked as deprecated in floatilla/v2/gateway.proto.
+	Since *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
+	// Resume after this cursor (from a WatchEventsResponse, or from
+	// ListWorkItems/GetWorkItem for a gap-free list-then-watch). Nothing at
+	// or before it is sent again. Empty for live only.
+	AfterCursor string `protobuf:"bytes,4,opt,name=after_cursor,json=afterCursor,proto3" json:"after_cursor,omitempty"`
+	// Also send each work item after the ledger has applied an event to it.
+	IncludeWorkItems bool `protobuf:"varint,5,opt,name=include_work_items,json=includeWorkItems,proto3" json:"include_work_items,omitempty"`
+	// Keep Event.raw. Stripped by default.
+	IncludeRaw    bool `protobuf:"varint,6,opt,name=include_raw,json=includeRaw,proto3" json:"include_raw,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WatchEventsRequest) Reset() {
 	*x = WatchEventsRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[9]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -730,7 +1126,7 @@ func (x *WatchEventsRequest) String() string {
 func (*WatchEventsRequest) ProtoMessage() {}
 
 func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[9]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -743,7 +1139,7 @@ func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEventsRequest.ProtoReflect.Descriptor instead.
 func (*WatchEventsRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{9}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *WatchEventsRequest) GetSubjects() []string {
@@ -760,6 +1156,7 @@ func (x *WatchEventsRequest) GetCorrelationId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in floatilla/v2/gateway.proto.
 func (x *WatchEventsRequest) GetSince() *timestamppb.Timestamp {
 	if x != nil {
 		return x.Since
@@ -767,18 +1164,46 @@ func (x *WatchEventsRequest) GetSince() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *WatchEventsRequest) GetAfterCursor() string {
+	if x != nil {
+		return x.AfterCursor
+	}
+	return ""
+}
+
+func (x *WatchEventsRequest) GetIncludeWorkItems() bool {
+	if x != nil {
+		return x.IncludeWorkItems
+	}
+	return false
+}
+
+func (x *WatchEventsRequest) GetIncludeRaw() bool {
+	if x != nil {
+		return x.IncludeRaw
+	}
+	return false
+}
+
 type WatchEventsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Event *Event                 `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
-	// The NATS subject it was published on.
-	BusSubject    string `protobuf:"bytes,2,opt,name=bus_subject,json=busSubject,proto3" json:"bus_subject,omitempty"`
+	// Types that are valid to be assigned to Update:
+	//
+	//	*WatchEventsResponse_Event
+	//	*WatchEventsResponse_WorkItem
+	//	*WatchEventsResponse_Heartbeat
+	Update isWatchEventsResponse_Update `protobuf_oneof:"update"`
+	// The NATS subject the event was published on; set with event only.
+	BusSubject string `protobuf:"bytes,2,opt,name=bus_subject,json=busSubject,proto3" json:"bus_subject,omitempty"`
+	// Opaque. Position of this response; pass it as after_cursor to resume.
+	Cursor        string `protobuf:"bytes,4,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WatchEventsResponse) Reset() {
 	*x = WatchEventsResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[10]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +1215,7 @@ func (x *WatchEventsResponse) String() string {
 func (*WatchEventsResponse) ProtoMessage() {}
 
 func (x *WatchEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[10]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,12 +1228,39 @@ func (x *WatchEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEventsResponse.ProtoReflect.Descriptor instead.
 func (*WatchEventsResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{10}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *WatchEventsResponse) GetUpdate() isWatchEventsResponse_Update {
+	if x != nil {
+		return x.Update
+	}
+	return nil
 }
 
 func (x *WatchEventsResponse) GetEvent() *Event {
 	if x != nil {
-		return x.Event
+		if x, ok := x.Update.(*WatchEventsResponse_Event); ok {
+			return x.Event
+		}
+	}
+	return nil
+}
+
+func (x *WatchEventsResponse) GetWorkItem() *WorkItem {
+	if x != nil {
+		if x, ok := x.Update.(*WatchEventsResponse_WorkItem); ok {
+			return x.WorkItem
+		}
+	}
+	return nil
+}
+
+func (x *WatchEventsResponse) GetHeartbeat() *WatchHeartbeat {
+	if x != nil {
+		if x, ok := x.Update.(*WatchEventsResponse_Heartbeat); ok {
+			return x.Heartbeat
+		}
 	}
 	return nil
 }
@@ -818,6 +1270,81 @@ func (x *WatchEventsResponse) GetBusSubject() string {
 		return x.BusSubject
 	}
 	return ""
+}
+
+func (x *WatchEventsResponse) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+type isWatchEventsResponse_Update interface {
+	isWatchEventsResponse_Update()
+}
+
+type WatchEventsResponse_Event struct {
+	Event *Event `protobuf:"bytes,1,opt,name=event,proto3,oneof"`
+}
+
+type WatchEventsResponse_WorkItem struct {
+	// Sent after the ledger applies an event, if include_work_items.
+	WorkItem *WorkItem `protobuf:"bytes,3,opt,name=work_item,json=workItem,proto3,oneof"`
+}
+
+type WatchEventsResponse_Heartbeat struct {
+	// Sent periodically when there is nothing else, to advance the cursor.
+	Heartbeat *WatchHeartbeat `protobuf:"bytes,5,opt,name=heartbeat,proto3,oneof"`
+}
+
+func (*WatchEventsResponse_Event) isWatchEventsResponse_Update() {}
+
+func (*WatchEventsResponse_WorkItem) isWatchEventsResponse_Update() {}
+
+func (*WatchEventsResponse_Heartbeat) isWatchEventsResponse_Update() {}
+
+type WatchHeartbeat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchHeartbeat) Reset() {
+	*x = WatchHeartbeat{}
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchHeartbeat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchHeartbeat) ProtoMessage() {}
+
+func (x *WatchHeartbeat) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchHeartbeat.ProtoReflect.Descriptor instead.
+func (*WatchHeartbeat) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *WatchHeartbeat) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
 }
 
 type StopRunRequest struct {
@@ -830,7 +1357,7 @@ type StopRunRequest struct {
 
 func (x *StopRunRequest) Reset() {
 	*x = StopRunRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[11]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +1369,7 @@ func (x *StopRunRequest) String() string {
 func (*StopRunRequest) ProtoMessage() {}
 
 func (x *StopRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[11]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +1382,7 @@ func (x *StopRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRunRequest.ProtoReflect.Descriptor instead.
 func (*StopRunRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{11}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *StopRunRequest) GetRunId() string {
@@ -880,7 +1407,7 @@ type StopRunResponse struct {
 
 func (x *StopRunResponse) Reset() {
 	*x = StopRunResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[12]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1419,7 @@ func (x *StopRunResponse) String() string {
 func (*StopRunResponse) ProtoMessage() {}
 
 func (x *StopRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[12]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1432,7 @@ func (x *StopRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRunResponse.ProtoReflect.Descriptor instead.
 func (*StopRunResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{12}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{14}
 }
 
 type GetTranscriptRequest struct {
@@ -920,7 +1447,7 @@ type GetTranscriptRequest struct {
 
 func (x *GetTranscriptRequest) Reset() {
 	*x = GetTranscriptRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[13]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -932,7 +1459,7 @@ func (x *GetTranscriptRequest) String() string {
 func (*GetTranscriptRequest) ProtoMessage() {}
 
 func (x *GetTranscriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[13]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -945,7 +1472,7 @@ func (x *GetTranscriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptRequest.ProtoReflect.Descriptor instead.
 func (*GetTranscriptRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{13}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetTranscriptRequest) GetRunId() string {
@@ -972,7 +1499,8 @@ func (x *GetTranscriptRequest) GetPageSize() int32 {
 type GetTranscriptResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Entries []*TranscriptEntry     `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
-	// False when there are more entries after the last one returned.
+	// False when there are more entries after the last one returned, or the
+	// run is still in progress.
 	Complete      bool `protobuf:"varint,2,opt,name=complete,proto3" json:"complete,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -980,7 +1508,7 @@ type GetTranscriptResponse struct {
 
 func (x *GetTranscriptResponse) Reset() {
 	*x = GetTranscriptResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[14]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -992,7 +1520,7 @@ func (x *GetTranscriptResponse) String() string {
 func (*GetTranscriptResponse) ProtoMessage() {}
 
 func (x *GetTranscriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[14]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1005,7 +1533,7 @@ func (x *GetTranscriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptResponse.ProtoReflect.Descriptor instead.
 func (*GetTranscriptResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{14}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetTranscriptResponse) GetEntries() []*TranscriptEntry {
@@ -1030,7 +1558,7 @@ type GetStackStatusRequest struct {
 
 func (x *GetStackStatusRequest) Reset() {
 	*x = GetStackStatusRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[15]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1042,7 +1570,7 @@ func (x *GetStackStatusRequest) String() string {
 func (*GetStackStatusRequest) ProtoMessage() {}
 
 func (x *GetStackStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[15]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1055,7 +1583,7 @@ func (x *GetStackStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStackStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetStackStatusRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{15}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{17}
 }
 
 type GetStackStatusResponse struct {
@@ -1068,13 +1596,15 @@ type GetStackStatusResponse struct {
 	// Subscription usage in the current window, estimated from the ledger.
 	Usage            *Usage                 `protobuf:"bytes,6,opt,name=usage,proto3" json:"usage,omitempty"`
 	UsageWindowStart *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=usage_window_start,json=usageWindowStart,proto3" json:"usage_window_start,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The deployment name, as on every Event.
+	Deployment    string `protobuf:"bytes,8,opt,name=deployment,proto3" json:"deployment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetStackStatusResponse) Reset() {
 	*x = GetStackStatusResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[16]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1616,7 @@ func (x *GetStackStatusResponse) String() string {
 func (*GetStackStatusResponse) ProtoMessage() {}
 
 func (x *GetStackStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[16]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1629,7 @@ func (x *GetStackStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStackStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetStackStatusResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{16}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetStackStatusResponse) GetServices() []*ServiceHealth {
@@ -1151,6 +1681,13 @@ func (x *GetStackStatusResponse) GetUsageWindowStart() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *GetStackStatusResponse) GetDeployment() string {
+	if x != nil {
+		return x.Deployment
+	}
+	return ""
+}
+
 type ServiceHealth struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// For example "nats", "source-github", "launcher".
@@ -1163,7 +1700,7 @@ type ServiceHealth struct {
 
 func (x *ServiceHealth) Reset() {
 	*x = ServiceHealth{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[17]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1175,7 +1712,7 @@ func (x *ServiceHealth) String() string {
 func (*ServiceHealth) ProtoMessage() {}
 
 func (x *ServiceHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[17]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1188,7 +1725,7 @@ func (x *ServiceHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceHealth.ProtoReflect.Descriptor instead.
 func (*ServiceHealth) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{17}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ServiceHealth) GetName() string {
@@ -1223,7 +1760,7 @@ type SearchTicketsRequest struct {
 
 func (x *SearchTicketsRequest) Reset() {
 	*x = SearchTicketsRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[18]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1235,7 +1772,7 @@ func (x *SearchTicketsRequest) String() string {
 func (*SearchTicketsRequest) ProtoMessage() {}
 
 func (x *SearchTicketsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[18]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1248,7 +1785,7 @@ func (x *SearchTicketsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchTicketsRequest.ProtoReflect.Descriptor instead.
 func (*SearchTicketsRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{18}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SearchTicketsRequest) GetQuery() string {
@@ -1274,7 +1811,7 @@ type SearchTicketsResponse struct {
 
 func (x *SearchTicketsResponse) Reset() {
 	*x = SearchTicketsResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[19]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1286,7 +1823,7 @@ func (x *SearchTicketsResponse) String() string {
 func (*SearchTicketsResponse) ProtoMessage() {}
 
 func (x *SearchTicketsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[19]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1299,7 +1836,7 @@ func (x *SearchTicketsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchTicketsResponse.ProtoReflect.Descriptor instead.
 func (*SearchTicketsResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{19}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SearchTicketsResponse) GetTickets() []*TicketSummary {
@@ -1321,7 +1858,7 @@ type TicketSummary struct {
 
 func (x *TicketSummary) Reset() {
 	*x = TicketSummary{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[20]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1333,7 +1870,7 @@ func (x *TicketSummary) String() string {
 func (*TicketSummary) ProtoMessage() {}
 
 func (x *TicketSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[20]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1346,7 +1883,7 @@ func (x *TicketSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TicketSummary.ProtoReflect.Descriptor instead.
 func (*TicketSummary) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{20}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TicketSummary) GetRef() *TicketRef {
@@ -1389,7 +1926,7 @@ type AnswerPromptRequest struct {
 
 func (x *AnswerPromptRequest) Reset() {
 	*x = AnswerPromptRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[21]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1401,7 +1938,7 @@ func (x *AnswerPromptRequest) String() string {
 func (*AnswerPromptRequest) ProtoMessage() {}
 
 func (x *AnswerPromptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[21]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1414,7 +1951,7 @@ func (x *AnswerPromptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPromptRequest.ProtoReflect.Descriptor instead.
 func (*AnswerPromptRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{21}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AnswerPromptRequest) GetCorrelationId() string {
@@ -1451,7 +1988,7 @@ type PromptAnswer struct {
 
 func (x *PromptAnswer) Reset() {
 	*x = PromptAnswer{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[22]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1463,7 +2000,7 @@ func (x *PromptAnswer) String() string {
 func (*PromptAnswer) ProtoMessage() {}
 
 func (x *PromptAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[22]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1476,7 +2013,7 @@ func (x *PromptAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromptAnswer.ProtoReflect.Descriptor instead.
 func (*PromptAnswer) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{22}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PromptAnswer) GetQuestionId() string {
@@ -1509,7 +2046,7 @@ type AnswerPromptResponse struct {
 
 func (x *AnswerPromptResponse) Reset() {
 	*x = AnswerPromptResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[23]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1521,7 +2058,7 @@ func (x *AnswerPromptResponse) String() string {
 func (*AnswerPromptResponse) ProtoMessage() {}
 
 func (x *AnswerPromptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[23]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1534,7 +2071,7 @@ func (x *AnswerPromptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPromptResponse.ProtoReflect.Descriptor instead.
 func (*AnswerPromptResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{23}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AnswerPromptResponse) GetActionId() string {
@@ -1542,6 +2079,174 @@ func (x *AnswerPromptResponse) GetActionId() string {
 		return x.ActionId
 	}
 	return ""
+}
+
+type GetPrActionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PullRequest   *PullRequestRef        `protobuf:"bytes,1,opt,name=pull_request,json=pullRequest,proto3" json:"pull_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPrActionsRequest) Reset() {
+	*x = GetPrActionsRequest{}
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPrActionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPrActionsRequest) ProtoMessage() {}
+
+func (x *GetPrActionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPrActionsRequest.ProtoReflect.Descriptor instead.
+func (*GetPrActionsRequest) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetPrActionsRequest) GetPullRequest() *PullRequestRef {
+	if x != nil {
+		return x.PullRequest
+	}
+	return nil
+}
+
+type GetPrActionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The PR's stage (a work item with several PRs has a stage per PR).
+	CurrentStage Stage `protobuf:"varint,1,opt,name=current_stage,json=currentStage,proto3,enum=floatilla.v2.Stage" json:"current_stage,omitempty"`
+	// Every action, allowed or not.
+	Options       []*PrActionOption `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPrActionsResponse) Reset() {
+	*x = GetPrActionsResponse{}
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPrActionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPrActionsResponse) ProtoMessage() {}
+
+func (x *GetPrActionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPrActionsResponse.ProtoReflect.Descriptor instead.
+func (*GetPrActionsResponse) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetPrActionsResponse) GetCurrentStage() Stage {
+	if x != nil {
+		return x.CurrentStage
+	}
+	return Stage_STAGE_UNSPECIFIED
+}
+
+func (x *GetPrActionsResponse) GetOptions() []*PrActionOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+type PrActionOption struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Action  PrActionKind           `protobuf:"varint,1,opt,name=action,proto3,enum=floatilla.v2.PrActionKind" json:"action,omitempty"`
+	Allowed bool                   `protobuf:"varint,2,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	// Why it isn't allowed; or, when allowed, what it will do.
+	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Ask the user to confirm first (for example CLOSE, REVERT).
+	NeedsConfirmation bool `protobuf:"varint,4,opt,name=needs_confirmation,json=needsConfirmation,proto3" json:"needs_confirmation,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *PrActionOption) Reset() {
+	*x = PrActionOption{}
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrActionOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrActionOption) ProtoMessage() {}
+
+func (x *PrActionOption) ProtoReflect() protoreflect.Message {
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrActionOption.ProtoReflect.Descriptor instead.
+func (*PrActionOption) Descriptor() ([]byte, []int) {
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *PrActionOption) GetAction() PrActionKind {
+	if x != nil {
+		return x.Action
+	}
+	return PrActionKind_PR_ACTION_KIND_UNSPECIFIED
+}
+
+func (x *PrActionOption) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *PrActionOption) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *PrActionOption) GetNeedsConfirmation() bool {
+	if x != nil {
+		return x.NeedsConfirmation
+	}
+	return false
 }
 
 type PrActionRequest struct {
@@ -1553,7 +2258,7 @@ type PrActionRequest struct {
 
 func (x *PrActionRequest) Reset() {
 	*x = PrActionRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[24]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1565,7 +2270,7 @@ func (x *PrActionRequest) String() string {
 func (*PrActionRequest) ProtoMessage() {}
 
 func (x *PrActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[24]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1578,7 +2283,7 @@ func (x *PrActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrActionRequest.ProtoReflect.Descriptor instead.
 func (*PrActionRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{24}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PrActionRequest) GetAction() *CliPrAction {
@@ -1600,7 +2305,7 @@ type PrActionResponse struct {
 
 func (x *PrActionResponse) Reset() {
 	*x = PrActionResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[25]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1612,7 +2317,7 @@ func (x *PrActionResponse) String() string {
 func (*PrActionResponse) ProtoMessage() {}
 
 func (x *PrActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[25]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1625,7 +2330,7 @@ func (x *PrActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrActionResponse.ProtoReflect.Descriptor instead.
 func (*PrActionResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{25}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PrActionResponse) GetEventId() string {
@@ -1651,7 +2356,7 @@ type HandoffRequest struct {
 
 func (x *HandoffRequest) Reset() {
 	*x = HandoffRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[26]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1663,7 +2368,7 @@ func (x *HandoffRequest) String() string {
 func (*HandoffRequest) ProtoMessage() {}
 
 func (x *HandoffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[26]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1676,7 +2381,7 @@ func (x *HandoffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffRequest.ProtoReflect.Descriptor instead.
 func (*HandoffRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{26}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *HandoffRequest) GetHandoff() *CliHandoff {
@@ -1695,7 +2400,7 @@ type HandoffResponse struct {
 
 func (x *HandoffResponse) Reset() {
 	*x = HandoffResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[27]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1707,7 +2412,7 @@ func (x *HandoffResponse) String() string {
 func (*HandoffResponse) ProtoMessage() {}
 
 func (x *HandoffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[27]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1720,7 +2425,7 @@ func (x *HandoffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffResponse.ProtoReflect.Descriptor instead.
 func (*HandoffResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{27}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *HandoffResponse) GetEventId() string {
@@ -1738,7 +2443,7 @@ type ListControlsRequest struct {
 
 func (x *ListControlsRequest) Reset() {
 	*x = ListControlsRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[28]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1750,7 +2455,7 @@ func (x *ListControlsRequest) String() string {
 func (*ListControlsRequest) ProtoMessage() {}
 
 func (x *ListControlsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[28]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1763,7 +2468,7 @@ func (x *ListControlsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListControlsRequest.ProtoReflect.Descriptor instead.
 func (*ListControlsRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{28}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{33}
 }
 
 type ListControlsResponse struct {
@@ -1775,7 +2480,7 @@ type ListControlsResponse struct {
 
 func (x *ListControlsResponse) Reset() {
 	*x = ListControlsResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[29]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1787,7 +2492,7 @@ func (x *ListControlsResponse) String() string {
 func (*ListControlsResponse) ProtoMessage() {}
 
 func (x *ListControlsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[29]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1800,7 +2505,7 @@ func (x *ListControlsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListControlsResponse.ProtoReflect.Descriptor instead.
 func (*ListControlsResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{29}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListControlsResponse) GetSettings() []*ControlSetting {
@@ -1820,7 +2525,7 @@ type SetControlRequest struct {
 
 func (x *SetControlRequest) Reset() {
 	*x = SetControlRequest{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[30]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1832,7 +2537,7 @@ func (x *SetControlRequest) String() string {
 func (*SetControlRequest) ProtoMessage() {}
 
 func (x *SetControlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[30]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1845,7 +2550,7 @@ func (x *SetControlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetControlRequest.ProtoReflect.Descriptor instead.
 func (*SetControlRequest) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{30}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SetControlRequest) GetSetting() *ControlSetting {
@@ -1864,7 +2569,7 @@ type SetControlResponse struct {
 
 func (x *SetControlResponse) Reset() {
 	*x = SetControlResponse{}
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[31]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1876,7 +2581,7 @@ func (x *SetControlResponse) String() string {
 func (*SetControlResponse) ProtoMessage() {}
 
 func (x *SetControlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_floatilla_v2_gateway_proto_msgTypes[31]
+	mi := &file_floatilla_v2_gateway_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1889,7 +2594,7 @@ func (x *SetControlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetControlResponse.ProtoReflect.Descriptor instead.
 func (*SetControlResponse) Descriptor() ([]byte, []int) {
-	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{31}
+	return file_floatilla_v2_gateway_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SetControlResponse) GetSetting() *ControlSetting {
@@ -1905,16 +2610,17 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\n" +
 	"\x1afloatilla/v2/gateway.proto\x12\ffloatilla.v2\x1a\x19floatilla/v2/common.proto\x1a\x1afloatilla/v2/control.proto\x1a\x18floatilla/v2/event.proto\x1a\x19floatilla/v2/result.proto\x1a\x16floatilla/v2/run.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"H\n" +
 	"\x0fDispatchRequest\x125\n" +
-	"\bdispatch\x18\x01 \x01(\v2\x19.floatilla.v2.CliDispatchR\bdispatch\"T\n" +
+	"\bdispatch\x18\x01 \x01(\v2\x19.floatilla.v2.CliDispatchR\bdispatch\"r\n" +
 	"\x10DispatchResponse\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12%\n" +
-	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\"\xf7\x04\n" +
+	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\x12\x1c\n" +
+	"\tduplicate\x18\x03 \x01(\bR\tduplicate\"\xdd\x06\n" +
 	"\bWorkItem\x12%\n" +
 	"\x0ecorrelation_id\x18\x01 \x01(\tR\rcorrelationId\x12/\n" +
 	"\x06ticket\x18\x02 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x12\n" +
-	"\x04repo\x18\x04 \x01(\tR\x04repo\x12A\n" +
-	"\rpull_requests\x18\x05 \x03(\v2\x1c.floatilla.v2.PullRequestRefR\fpullRequests\x12)\n" +
+	"\x04repo\x18\x04 \x01(\tR\x04repo\x12E\n" +
+	"\rpull_requests\x18\x05 \x03(\v2 .floatilla.v2.PullRequestSummaryR\fpullRequests\x12)\n" +
 	"\x05stage\x18\x06 \x01(\x0e2\x13.floatilla.v2.StageR\x05stage\x124\n" +
 	"\x06status\x18\a \x01(\x0e2\x1c.floatilla.v2.WorkItemStatusR\x06status\x12D\n" +
 	"\x10stage_entered_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0estageEnteredAt\x12*\n" +
@@ -1925,43 +2631,85 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x10review_cycle_cap\x18\f \x01(\x05R\x0ereviewCycleCap\x12'\n" +
 	"\x04cost\x18\r \x01(\v2\x13.floatilla.v2.UsageR\x04cost\x129\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x8c\x01\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1f\n" +
+	"\vplane_state\x18\x0f \x01(\tR\n" +
+	"planeState\x12<\n" +
+	"\fstall_reason\x18\x10 \x01(\x0e2\x19.floatilla.v2.StallReasonR\vstallReason\x12#\n" +
+	"\rstatus_reason\x18\x11 \x01(\tR\fstatusReason\x12A\n" +
+	"\x0estage_deadline\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\rstageDeadline\x12\x19\n" +
+	"\btrace_id\x18\x13 \x01(\tR\atraceId\"\xda\x01\n" +
+	"\x12PullRequestSummary\x12.\n" +
+	"\x03ref\x18\x01 \x01(\v2\x1c.floatilla.v2.PullRequestRefR\x03ref\x12\x14\n" +
+	"\x05draft\x18\x02 \x01(\bR\x05draft\x124\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x1e.floatilla.v2.PullRequestStateR\x05state\x12\x19\n" +
+	"\bhead_sha\x18\x04 \x01(\tR\aheadSha\x12-\n" +
+	"\x02ci\x18\x05 \x01(\x0e2\x1d.floatilla.v2.CheckConclusionR\x02ci\"\xd9\x01\n" +
 	"\x14ListWorkItemsRequest\x128\n" +
 	"\bstatuses\x18\x01 \x03(\x0e2\x1c.floatilla.v2.WorkItemStatusR\bstatuses\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tR\tpageToken\"v\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x14\n" +
+	"\x05repos\x18\x04 \x03(\tR\x05repos\x12\x1f\n" +
+	"\vagent_kinds\x18\x05 \x03(\tR\n" +
+	"agentKinds\x12\x14\n" +
+	"\x05query\x18\x06 \x01(\tR\x05query\"\x8e\x01\n" +
 	"\x15ListWorkItemsResponse\x125\n" +
 	"\n" +
 	"work_items\x18\x01 \x03(\v2\x16.floatilla.v2.WorkItemR\tworkItems\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\";\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\";\n" +
 	"\x12GetWorkItemRequest\x12%\n" +
-	"\x0ecorrelation_id\x18\x01 \x01(\tR\rcorrelationId\"\xe6\x02\n" +
+	"\x0ecorrelation_id\x18\x01 \x01(\tR\rcorrelationId\"\xfe\x02\n" +
 	"\x13GetWorkItemResponse\x123\n" +
 	"\twork_item\x18\x01 \x01(\v2\x16.floatilla.v2.WorkItemR\bworkItem\x12,\n" +
 	"\x04runs\x18\x02 \x03(\v2\x18.floatilla.v2.RunSummaryR\x04runs\x12/\n" +
 	"\btimeline\x18\x03 \x03(\v2\x13.floatilla.v2.EventR\btimeline\x12:\n" +
 	"\vcheckpoints\x18\x04 \x03(\v2\x18.floatilla.v2.CheckpointR\vcheckpoints\x12>\n" +
 	"\rreview_cycles\x18\x05 \x03(\v2\x19.floatilla.v2.ReviewCycleR\freviewCycles\x12?\n" +
-	"\rpending_round\x18\x06 \x01(\v2\x1a.floatilla.v2.RefinerRoundR\fpendingRound\"\x90\x01\n" +
+	"\rpending_round\x18\x06 \x01(\v2\x1a.floatilla.v2.RefinerRoundR\fpendingRound\x12\x16\n" +
+	"\x06cursor\x18\a \x01(\tR\x06cursor\"\x95\x04\n" +
 	"\n" +
 	"RunSummary\x125\n" +
 	"\bmanifest\x18\x01 \x01(\v2\x19.floatilla.v2.RunManifestR\bmanifest\x121\n" +
 	"\x06result\x18\x02 \x01(\v2\x19.floatilla.v2.AgentResultR\x06result\x12\x18\n" +
-	"\asummary\x18\x03 \x01(\tR\asummary\"\xb3\x01\n" +
+	"\asummary\x18\x03 \x01(\tR\asummary\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x1d\n" +
+	"\n" +
+	"agent_kind\x18\x05 \x01(\tR\tagentKind\x12#\n" +
+	"\ragent_version\x18\x06 \x01(\tR\fagentVersion\x12,\n" +
+	"\x05state\x18\a \x01(\x0e2\x16.floatilla.v2.RunStateR\x05state\x129\n" +
+	"\n" +
+	"started_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x125\n" +
+	"\bended_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12B\n" +
+	"\x0efailure_reason\x18\n" +
+	" \x01(\x0e2\x1b.floatilla.v2.FailureReasonR\rfailureReason\x12)\n" +
+	"\x05usage\x18\v \x01(\v2\x13.floatilla.v2.UsageR\x05usage\x12\x19\n" +
+	"\btrace_id\x18\f \x01(\tR\atraceId\"\x94\x02\n" +
 	"\vReviewCycle\x12\x14\n" +
 	"\x05cycle\x18\x01 \x01(\x05R\x05cycle\x12&\n" +
 	"\x0freviewer_run_id\x18\x02 \x01(\tR\rreviewerRunId\x124\n" +
 	"\x06review\x18\x03 \x01(\v2\x1c.floatilla.v2.ReviewerResultR\x06review\x120\n" +
-	"\x14resolved_finding_ids\x18\x04 \x03(\tR\x12resolvedFindingIds\"\x89\x01\n" +
+	"\x14resolved_finding_ids\x18\x04 \x03(\tR\x12resolvedFindingIds\x129\n" +
+	"\bdeferred\x18\x05 \x03(\v2\x1d.floatilla.v2.DeferredFindingR\bdeferred\x12$\n" +
+	"\x0eamender_run_id\x18\x06 \x01(\tR\famenderRunId\"\xff\x01\n" +
 	"\x12WatchEventsRequest\x12\x1a\n" +
 	"\bsubjects\x18\x01 \x03(\tR\bsubjects\x12%\n" +
-	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\x120\n" +
-	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"a\n" +
-	"\x13WatchEventsResponse\x12)\n" +
-	"\x05event\x18\x01 \x01(\v2\x13.floatilla.v2.EventR\x05event\x12\x1f\n" +
+	"\x0ecorrelation_id\x18\x02 \x01(\tR\rcorrelationId\x124\n" +
+	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x02\x18\x01R\x05since\x12!\n" +
+	"\fafter_cursor\x18\x04 \x01(\tR\vafterCursor\x12,\n" +
+	"\x12include_work_items\x18\x05 \x01(\bR\x10includeWorkItems\x12\x1f\n" +
+	"\vinclude_raw\x18\x06 \x01(\bR\n" +
+	"includeRaw\"\xfa\x01\n" +
+	"\x13WatchEventsResponse\x12+\n" +
+	"\x05event\x18\x01 \x01(\v2\x13.floatilla.v2.EventH\x00R\x05event\x125\n" +
+	"\twork_item\x18\x03 \x01(\v2\x16.floatilla.v2.WorkItemH\x00R\bworkItem\x12<\n" +
+	"\theartbeat\x18\x05 \x01(\v2\x1c.floatilla.v2.WatchHeartbeatH\x00R\theartbeat\x12\x1f\n" +
 	"\vbus_subject\x18\x02 \x01(\tR\n" +
-	"busSubject\"?\n" +
+	"busSubject\x12\x16\n" +
+	"\x06cursor\x18\x04 \x01(\tR\x06cursorB\b\n" +
+	"\x06update\"<\n" +
+	"\x0eWatchHeartbeat\x12*\n" +
+	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"?\n" +
 	"\x0eStopRunRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x11\n" +
@@ -1973,7 +2721,7 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x15GetTranscriptResponse\x127\n" +
 	"\aentries\x18\x01 \x03(\v2\x1d.floatilla.v2.TranscriptEntryR\aentries\x12\x1a\n" +
 	"\bcomplete\x18\x02 \x01(\bR\bcomplete\"\x17\n" +
-	"\x15GetStackStatusRequest\"\xbb\x02\n" +
+	"\x15GetStackStatusRequest\"\xdb\x02\n" +
 	"\x16GetStackStatusResponse\x127\n" +
 	"\bservices\x18\x01 \x03(\v2\x1b.floatilla.v2.ServiceHealthR\bservices\x12\x1f\n" +
 	"\vruns_active\x18\x02 \x01(\x05R\n" +
@@ -1983,7 +2731,10 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"runsQueued\x12\x16\n" +
 	"\x06paused\x18\x05 \x01(\bR\x06paused\x12)\n" +
 	"\x05usage\x18\x06 \x01(\v2\x13.floatilla.v2.UsageR\x05usage\x12H\n" +
-	"\x12usage_window_start\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10usageWindowStart\"U\n" +
+	"\x12usage_window_start\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10usageWindowStart\x12\x1e\n" +
+	"\n" +
+	"deployment\x18\b \x01(\tR\n" +
+	"deployment\"U\n" +
 	"\rServiceHealth\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\ahealthy\x18\x02 \x01(\bR\ahealthy\x12\x16\n" +
@@ -2008,7 +2759,17 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x15accept_recommendation\x18\x02 \x01(\bR\x14acceptRecommendation\x12\x16\n" +
 	"\x06answer\x18\x03 \x01(\tR\x06answer\"3\n" +
 	"\x14AnswerPromptResponse\x12\x1b\n" +
-	"\taction_id\x18\x01 \x01(\tR\bactionId\"D\n" +
+	"\taction_id\x18\x01 \x01(\tR\bactionId\"V\n" +
+	"\x13GetPrActionsRequest\x12?\n" +
+	"\fpull_request\x18\x01 \x01(\v2\x1c.floatilla.v2.PullRequestRefR\vpullRequest\"\x88\x01\n" +
+	"\x14GetPrActionsResponse\x128\n" +
+	"\rcurrent_stage\x18\x01 \x01(\x0e2\x13.floatilla.v2.StageR\fcurrentStage\x126\n" +
+	"\aoptions\x18\x02 \x03(\v2\x1c.floatilla.v2.PrActionOptionR\aoptions\"\xa5\x01\n" +
+	"\x0ePrActionOption\x122\n" +
+	"\x06action\x18\x01 \x01(\x0e2\x1a.floatilla.v2.PrActionKindR\x06action\x12\x18\n" +
+	"\aallowed\x18\x02 \x01(\bR\aallowed\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12-\n" +
+	"\x12needs_confirmation\x18\x04 \x01(\bR\x11needsConfirmation\"D\n" +
 	"\x0fPrActionRequest\x121\n" +
 	"\x06action\x18\x01 \x01(\v2\x19.floatilla.v2.CliPrActionR\x06action\"T\n" +
 	"\x10PrActionResponse\x12\x19\n" +
@@ -2033,7 +2794,18 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x17WORK_ITEM_STATUS_FAILED\x10\x04\x12\x19\n" +
 	"\x15WORK_ITEM_STATUS_HELD\x10\x05\x12\x1b\n" +
 	"\x17WORK_ITEM_STATUS_QUEUED\x10\x06\x12\x19\n" +
-	"\x15WORK_ITEM_STATUS_DONE\x10\a2\xca\b\n" +
+	"\x15WORK_ITEM_STATUS_DONE\x10\a*\x91\x01\n" +
+	"\x10PullRequestState\x12\"\n" +
+	"\x1ePULL_REQUEST_STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17PULL_REQUEST_STATE_OPEN\x10\x01\x12\x1d\n" +
+	"\x19PULL_REQUEST_STATE_CLOSED\x10\x02\x12\x1d\n" +
+	"\x19PULL_REQUEST_STATE_MERGED\x10\x03*\x81\x01\n" +
+	"\bRunState\x12\x19\n" +
+	"\x15RUN_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10RUN_STATE_QUEUED\x10\x01\x12\x15\n" +
+	"\x11RUN_STATE_RUNNING\x10\x02\x12\x17\n" +
+	"\x13RUN_STATE_COMPLETED\x10\x03\x12\x14\n" +
+	"\x10RUN_STATE_FAILED\x10\x042\xa1\t\n" +
 	"\x0eGatewayService\x12I\n" +
 	"\bDispatch\x12\x1d.floatilla.v2.DispatchRequest\x1a\x1e.floatilla.v2.DispatchResponse\x12X\n" +
 	"\rListWorkItems\x12\".floatilla.v2.ListWorkItemsRequest\x1a#.floatilla.v2.ListWorkItemsResponse\x12R\n" +
@@ -2043,7 +2815,8 @@ const file_floatilla_v2_gateway_proto_rawDesc = "" +
 	"\x0eGetStackStatus\x12#.floatilla.v2.GetStackStatusRequest\x1a$.floatilla.v2.GetStackStatusResponse\x12X\n" +
 	"\rSearchTickets\x12\".floatilla.v2.SearchTicketsRequest\x1a#.floatilla.v2.SearchTicketsResponse\x12X\n" +
 	"\rGetTranscript\x12\".floatilla.v2.GetTranscriptRequest\x1a#.floatilla.v2.GetTranscriptResponse\x12U\n" +
-	"\fAnswerPrompt\x12!.floatilla.v2.AnswerPromptRequest\x1a\".floatilla.v2.AnswerPromptResponse\x12I\n" +
+	"\fAnswerPrompt\x12!.floatilla.v2.AnswerPromptRequest\x1a\".floatilla.v2.AnswerPromptResponse\x12U\n" +
+	"\fGetPrActions\x12!.floatilla.v2.GetPrActionsRequest\x1a\".floatilla.v2.GetPrActionsResponse\x12I\n" +
 	"\bPrAction\x12\x1d.floatilla.v2.PrActionRequest\x1a\x1e.floatilla.v2.PrActionResponse\x12F\n" +
 	"\aHandoff\x12\x1c.floatilla.v2.HandoffRequest\x1a\x1d.floatilla.v2.HandoffResponse\x12U\n" +
 	"\fListControls\x12!.floatilla.v2.ListControlsRequest\x1a\".floatilla.v2.ListControlsResponse\x12O\n" +
@@ -2062,124 +2835,156 @@ func file_floatilla_v2_gateway_proto_rawDescGZIP() []byte {
 	return file_floatilla_v2_gateway_proto_rawDescData
 }
 
-var file_floatilla_v2_gateway_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_floatilla_v2_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_floatilla_v2_gateway_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_floatilla_v2_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_floatilla_v2_gateway_proto_goTypes = []any{
 	(WorkItemStatus)(0),            // 0: floatilla.v2.WorkItemStatus
-	(*DispatchRequest)(nil),        // 1: floatilla.v2.DispatchRequest
-	(*DispatchResponse)(nil),       // 2: floatilla.v2.DispatchResponse
-	(*WorkItem)(nil),               // 3: floatilla.v2.WorkItem
-	(*ListWorkItemsRequest)(nil),   // 4: floatilla.v2.ListWorkItemsRequest
-	(*ListWorkItemsResponse)(nil),  // 5: floatilla.v2.ListWorkItemsResponse
-	(*GetWorkItemRequest)(nil),     // 6: floatilla.v2.GetWorkItemRequest
-	(*GetWorkItemResponse)(nil),    // 7: floatilla.v2.GetWorkItemResponse
-	(*RunSummary)(nil),             // 8: floatilla.v2.RunSummary
-	(*ReviewCycle)(nil),            // 9: floatilla.v2.ReviewCycle
-	(*WatchEventsRequest)(nil),     // 10: floatilla.v2.WatchEventsRequest
-	(*WatchEventsResponse)(nil),    // 11: floatilla.v2.WatchEventsResponse
-	(*StopRunRequest)(nil),         // 12: floatilla.v2.StopRunRequest
-	(*StopRunResponse)(nil),        // 13: floatilla.v2.StopRunResponse
-	(*GetTranscriptRequest)(nil),   // 14: floatilla.v2.GetTranscriptRequest
-	(*GetTranscriptResponse)(nil),  // 15: floatilla.v2.GetTranscriptResponse
-	(*GetStackStatusRequest)(nil),  // 16: floatilla.v2.GetStackStatusRequest
-	(*GetStackStatusResponse)(nil), // 17: floatilla.v2.GetStackStatusResponse
-	(*ServiceHealth)(nil),          // 18: floatilla.v2.ServiceHealth
-	(*SearchTicketsRequest)(nil),   // 19: floatilla.v2.SearchTicketsRequest
-	(*SearchTicketsResponse)(nil),  // 20: floatilla.v2.SearchTicketsResponse
-	(*TicketSummary)(nil),          // 21: floatilla.v2.TicketSummary
-	(*AnswerPromptRequest)(nil),    // 22: floatilla.v2.AnswerPromptRequest
-	(*PromptAnswer)(nil),           // 23: floatilla.v2.PromptAnswer
-	(*AnswerPromptResponse)(nil),   // 24: floatilla.v2.AnswerPromptResponse
-	(*PrActionRequest)(nil),        // 25: floatilla.v2.PrActionRequest
-	(*PrActionResponse)(nil),       // 26: floatilla.v2.PrActionResponse
-	(*HandoffRequest)(nil),         // 27: floatilla.v2.HandoffRequest
-	(*HandoffResponse)(nil),        // 28: floatilla.v2.HandoffResponse
-	(*ListControlsRequest)(nil),    // 29: floatilla.v2.ListControlsRequest
-	(*ListControlsResponse)(nil),   // 30: floatilla.v2.ListControlsResponse
-	(*SetControlRequest)(nil),      // 31: floatilla.v2.SetControlRequest
-	(*SetControlResponse)(nil),     // 32: floatilla.v2.SetControlResponse
-	(*CliDispatch)(nil),            // 33: floatilla.v2.CliDispatch
-	(*TicketRef)(nil),              // 34: floatilla.v2.TicketRef
-	(*PullRequestRef)(nil),         // 35: floatilla.v2.PullRequestRef
-	(Stage)(0),                     // 36: floatilla.v2.Stage
-	(*timestamppb.Timestamp)(nil),  // 37: google.protobuf.Timestamp
-	(*Usage)(nil),                  // 38: floatilla.v2.Usage
-	(*Event)(nil),                  // 39: floatilla.v2.Event
-	(*Checkpoint)(nil),             // 40: floatilla.v2.Checkpoint
-	(*RefinerRound)(nil),           // 41: floatilla.v2.RefinerRound
-	(*RunManifest)(nil),            // 42: floatilla.v2.RunManifest
-	(*AgentResult)(nil),            // 43: floatilla.v2.AgentResult
-	(*ReviewerResult)(nil),         // 44: floatilla.v2.ReviewerResult
-	(*TranscriptEntry)(nil),        // 45: floatilla.v2.TranscriptEntry
-	(*CliPrAction)(nil),            // 46: floatilla.v2.CliPrAction
-	(*CliHandoff)(nil),             // 47: floatilla.v2.CliHandoff
-	(*ControlSetting)(nil),         // 48: floatilla.v2.ControlSetting
+	(PullRequestState)(0),          // 1: floatilla.v2.PullRequestState
+	(RunState)(0),                  // 2: floatilla.v2.RunState
+	(*DispatchRequest)(nil),        // 3: floatilla.v2.DispatchRequest
+	(*DispatchResponse)(nil),       // 4: floatilla.v2.DispatchResponse
+	(*WorkItem)(nil),               // 5: floatilla.v2.WorkItem
+	(*PullRequestSummary)(nil),     // 6: floatilla.v2.PullRequestSummary
+	(*ListWorkItemsRequest)(nil),   // 7: floatilla.v2.ListWorkItemsRequest
+	(*ListWorkItemsResponse)(nil),  // 8: floatilla.v2.ListWorkItemsResponse
+	(*GetWorkItemRequest)(nil),     // 9: floatilla.v2.GetWorkItemRequest
+	(*GetWorkItemResponse)(nil),    // 10: floatilla.v2.GetWorkItemResponse
+	(*RunSummary)(nil),             // 11: floatilla.v2.RunSummary
+	(*ReviewCycle)(nil),            // 12: floatilla.v2.ReviewCycle
+	(*WatchEventsRequest)(nil),     // 13: floatilla.v2.WatchEventsRequest
+	(*WatchEventsResponse)(nil),    // 14: floatilla.v2.WatchEventsResponse
+	(*WatchHeartbeat)(nil),         // 15: floatilla.v2.WatchHeartbeat
+	(*StopRunRequest)(nil),         // 16: floatilla.v2.StopRunRequest
+	(*StopRunResponse)(nil),        // 17: floatilla.v2.StopRunResponse
+	(*GetTranscriptRequest)(nil),   // 18: floatilla.v2.GetTranscriptRequest
+	(*GetTranscriptResponse)(nil),  // 19: floatilla.v2.GetTranscriptResponse
+	(*GetStackStatusRequest)(nil),  // 20: floatilla.v2.GetStackStatusRequest
+	(*GetStackStatusResponse)(nil), // 21: floatilla.v2.GetStackStatusResponse
+	(*ServiceHealth)(nil),          // 22: floatilla.v2.ServiceHealth
+	(*SearchTicketsRequest)(nil),   // 23: floatilla.v2.SearchTicketsRequest
+	(*SearchTicketsResponse)(nil),  // 24: floatilla.v2.SearchTicketsResponse
+	(*TicketSummary)(nil),          // 25: floatilla.v2.TicketSummary
+	(*AnswerPromptRequest)(nil),    // 26: floatilla.v2.AnswerPromptRequest
+	(*PromptAnswer)(nil),           // 27: floatilla.v2.PromptAnswer
+	(*AnswerPromptResponse)(nil),   // 28: floatilla.v2.AnswerPromptResponse
+	(*GetPrActionsRequest)(nil),    // 29: floatilla.v2.GetPrActionsRequest
+	(*GetPrActionsResponse)(nil),   // 30: floatilla.v2.GetPrActionsResponse
+	(*PrActionOption)(nil),         // 31: floatilla.v2.PrActionOption
+	(*PrActionRequest)(nil),        // 32: floatilla.v2.PrActionRequest
+	(*PrActionResponse)(nil),       // 33: floatilla.v2.PrActionResponse
+	(*HandoffRequest)(nil),         // 34: floatilla.v2.HandoffRequest
+	(*HandoffResponse)(nil),        // 35: floatilla.v2.HandoffResponse
+	(*ListControlsRequest)(nil),    // 36: floatilla.v2.ListControlsRequest
+	(*ListControlsResponse)(nil),   // 37: floatilla.v2.ListControlsResponse
+	(*SetControlRequest)(nil),      // 38: floatilla.v2.SetControlRequest
+	(*SetControlResponse)(nil),     // 39: floatilla.v2.SetControlResponse
+	(*CliDispatch)(nil),            // 40: floatilla.v2.CliDispatch
+	(*TicketRef)(nil),              // 41: floatilla.v2.TicketRef
+	(Stage)(0),                     // 42: floatilla.v2.Stage
+	(*timestamppb.Timestamp)(nil),  // 43: google.protobuf.Timestamp
+	(*Usage)(nil),                  // 44: floatilla.v2.Usage
+	(StallReason)(0),               // 45: floatilla.v2.StallReason
+	(*PullRequestRef)(nil),         // 46: floatilla.v2.PullRequestRef
+	(CheckConclusion)(0),           // 47: floatilla.v2.CheckConclusion
+	(*Event)(nil),                  // 48: floatilla.v2.Event
+	(*Checkpoint)(nil),             // 49: floatilla.v2.Checkpoint
+	(*RefinerRound)(nil),           // 50: floatilla.v2.RefinerRound
+	(*RunManifest)(nil),            // 51: floatilla.v2.RunManifest
+	(*AgentResult)(nil),            // 52: floatilla.v2.AgentResult
+	(FailureReason)(0),             // 53: floatilla.v2.FailureReason
+	(*ReviewerResult)(nil),         // 54: floatilla.v2.ReviewerResult
+	(*DeferredFinding)(nil),        // 55: floatilla.v2.DeferredFinding
+	(*TranscriptEntry)(nil),        // 56: floatilla.v2.TranscriptEntry
+	(PrActionKind)(0),              // 57: floatilla.v2.PrActionKind
+	(*CliPrAction)(nil),            // 58: floatilla.v2.CliPrAction
+	(*CliHandoff)(nil),             // 59: floatilla.v2.CliHandoff
+	(*ControlSetting)(nil),         // 60: floatilla.v2.ControlSetting
 }
 var file_floatilla_v2_gateway_proto_depIdxs = []int32{
-	33, // 0: floatilla.v2.DispatchRequest.dispatch:type_name -> floatilla.v2.CliDispatch
-	34, // 1: floatilla.v2.WorkItem.ticket:type_name -> floatilla.v2.TicketRef
-	35, // 2: floatilla.v2.WorkItem.pull_requests:type_name -> floatilla.v2.PullRequestRef
-	36, // 3: floatilla.v2.WorkItem.stage:type_name -> floatilla.v2.Stage
+	40, // 0: floatilla.v2.DispatchRequest.dispatch:type_name -> floatilla.v2.CliDispatch
+	41, // 1: floatilla.v2.WorkItem.ticket:type_name -> floatilla.v2.TicketRef
+	6,  // 2: floatilla.v2.WorkItem.pull_requests:type_name -> floatilla.v2.PullRequestSummary
+	42, // 3: floatilla.v2.WorkItem.stage:type_name -> floatilla.v2.Stage
 	0,  // 4: floatilla.v2.WorkItem.status:type_name -> floatilla.v2.WorkItemStatus
-	37, // 5: floatilla.v2.WorkItem.stage_entered_at:type_name -> google.protobuf.Timestamp
-	38, // 6: floatilla.v2.WorkItem.cost:type_name -> floatilla.v2.Usage
-	37, // 7: floatilla.v2.WorkItem.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: floatilla.v2.ListWorkItemsRequest.statuses:type_name -> floatilla.v2.WorkItemStatus
-	3,  // 9: floatilla.v2.ListWorkItemsResponse.work_items:type_name -> floatilla.v2.WorkItem
-	3,  // 10: floatilla.v2.GetWorkItemResponse.work_item:type_name -> floatilla.v2.WorkItem
-	8,  // 11: floatilla.v2.GetWorkItemResponse.runs:type_name -> floatilla.v2.RunSummary
-	39, // 12: floatilla.v2.GetWorkItemResponse.timeline:type_name -> floatilla.v2.Event
-	40, // 13: floatilla.v2.GetWorkItemResponse.checkpoints:type_name -> floatilla.v2.Checkpoint
-	9,  // 14: floatilla.v2.GetWorkItemResponse.review_cycles:type_name -> floatilla.v2.ReviewCycle
-	41, // 15: floatilla.v2.GetWorkItemResponse.pending_round:type_name -> floatilla.v2.RefinerRound
-	42, // 16: floatilla.v2.RunSummary.manifest:type_name -> floatilla.v2.RunManifest
-	43, // 17: floatilla.v2.RunSummary.result:type_name -> floatilla.v2.AgentResult
-	44, // 18: floatilla.v2.ReviewCycle.review:type_name -> floatilla.v2.ReviewerResult
-	37, // 19: floatilla.v2.WatchEventsRequest.since:type_name -> google.protobuf.Timestamp
-	39, // 20: floatilla.v2.WatchEventsResponse.event:type_name -> floatilla.v2.Event
-	45, // 21: floatilla.v2.GetTranscriptResponse.entries:type_name -> floatilla.v2.TranscriptEntry
-	18, // 22: floatilla.v2.GetStackStatusResponse.services:type_name -> floatilla.v2.ServiceHealth
-	38, // 23: floatilla.v2.GetStackStatusResponse.usage:type_name -> floatilla.v2.Usage
-	37, // 24: floatilla.v2.GetStackStatusResponse.usage_window_start:type_name -> google.protobuf.Timestamp
-	21, // 25: floatilla.v2.SearchTicketsResponse.tickets:type_name -> floatilla.v2.TicketSummary
-	34, // 26: floatilla.v2.TicketSummary.ref:type_name -> floatilla.v2.TicketRef
-	23, // 27: floatilla.v2.AnswerPromptRequest.answers:type_name -> floatilla.v2.PromptAnswer
-	46, // 28: floatilla.v2.PrActionRequest.action:type_name -> floatilla.v2.CliPrAction
-	47, // 29: floatilla.v2.HandoffRequest.handoff:type_name -> floatilla.v2.CliHandoff
-	48, // 30: floatilla.v2.ListControlsResponse.settings:type_name -> floatilla.v2.ControlSetting
-	48, // 31: floatilla.v2.SetControlRequest.setting:type_name -> floatilla.v2.ControlSetting
-	48, // 32: floatilla.v2.SetControlResponse.setting:type_name -> floatilla.v2.ControlSetting
-	1,  // 33: floatilla.v2.GatewayService.Dispatch:input_type -> floatilla.v2.DispatchRequest
-	4,  // 34: floatilla.v2.GatewayService.ListWorkItems:input_type -> floatilla.v2.ListWorkItemsRequest
-	6,  // 35: floatilla.v2.GatewayService.GetWorkItem:input_type -> floatilla.v2.GetWorkItemRequest
-	10, // 36: floatilla.v2.GatewayService.WatchEvents:input_type -> floatilla.v2.WatchEventsRequest
-	12, // 37: floatilla.v2.GatewayService.StopRun:input_type -> floatilla.v2.StopRunRequest
-	16, // 38: floatilla.v2.GatewayService.GetStackStatus:input_type -> floatilla.v2.GetStackStatusRequest
-	19, // 39: floatilla.v2.GatewayService.SearchTickets:input_type -> floatilla.v2.SearchTicketsRequest
-	14, // 40: floatilla.v2.GatewayService.GetTranscript:input_type -> floatilla.v2.GetTranscriptRequest
-	22, // 41: floatilla.v2.GatewayService.AnswerPrompt:input_type -> floatilla.v2.AnswerPromptRequest
-	25, // 42: floatilla.v2.GatewayService.PrAction:input_type -> floatilla.v2.PrActionRequest
-	27, // 43: floatilla.v2.GatewayService.Handoff:input_type -> floatilla.v2.HandoffRequest
-	29, // 44: floatilla.v2.GatewayService.ListControls:input_type -> floatilla.v2.ListControlsRequest
-	31, // 45: floatilla.v2.GatewayService.SetControl:input_type -> floatilla.v2.SetControlRequest
-	2,  // 46: floatilla.v2.GatewayService.Dispatch:output_type -> floatilla.v2.DispatchResponse
-	5,  // 47: floatilla.v2.GatewayService.ListWorkItems:output_type -> floatilla.v2.ListWorkItemsResponse
-	7,  // 48: floatilla.v2.GatewayService.GetWorkItem:output_type -> floatilla.v2.GetWorkItemResponse
-	11, // 49: floatilla.v2.GatewayService.WatchEvents:output_type -> floatilla.v2.WatchEventsResponse
-	13, // 50: floatilla.v2.GatewayService.StopRun:output_type -> floatilla.v2.StopRunResponse
-	17, // 51: floatilla.v2.GatewayService.GetStackStatus:output_type -> floatilla.v2.GetStackStatusResponse
-	20, // 52: floatilla.v2.GatewayService.SearchTickets:output_type -> floatilla.v2.SearchTicketsResponse
-	15, // 53: floatilla.v2.GatewayService.GetTranscript:output_type -> floatilla.v2.GetTranscriptResponse
-	24, // 54: floatilla.v2.GatewayService.AnswerPrompt:output_type -> floatilla.v2.AnswerPromptResponse
-	26, // 55: floatilla.v2.GatewayService.PrAction:output_type -> floatilla.v2.PrActionResponse
-	28, // 56: floatilla.v2.GatewayService.Handoff:output_type -> floatilla.v2.HandoffResponse
-	30, // 57: floatilla.v2.GatewayService.ListControls:output_type -> floatilla.v2.ListControlsResponse
-	32, // 58: floatilla.v2.GatewayService.SetControl:output_type -> floatilla.v2.SetControlResponse
-	46, // [46:59] is the sub-list for method output_type
-	33, // [33:46] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	43, // 5: floatilla.v2.WorkItem.stage_entered_at:type_name -> google.protobuf.Timestamp
+	44, // 6: floatilla.v2.WorkItem.cost:type_name -> floatilla.v2.Usage
+	43, // 7: floatilla.v2.WorkItem.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 8: floatilla.v2.WorkItem.stall_reason:type_name -> floatilla.v2.StallReason
+	43, // 9: floatilla.v2.WorkItem.stage_deadline:type_name -> google.protobuf.Timestamp
+	46, // 10: floatilla.v2.PullRequestSummary.ref:type_name -> floatilla.v2.PullRequestRef
+	1,  // 11: floatilla.v2.PullRequestSummary.state:type_name -> floatilla.v2.PullRequestState
+	47, // 12: floatilla.v2.PullRequestSummary.ci:type_name -> floatilla.v2.CheckConclusion
+	0,  // 13: floatilla.v2.ListWorkItemsRequest.statuses:type_name -> floatilla.v2.WorkItemStatus
+	5,  // 14: floatilla.v2.ListWorkItemsResponse.work_items:type_name -> floatilla.v2.WorkItem
+	5,  // 15: floatilla.v2.GetWorkItemResponse.work_item:type_name -> floatilla.v2.WorkItem
+	11, // 16: floatilla.v2.GetWorkItemResponse.runs:type_name -> floatilla.v2.RunSummary
+	48, // 17: floatilla.v2.GetWorkItemResponse.timeline:type_name -> floatilla.v2.Event
+	49, // 18: floatilla.v2.GetWorkItemResponse.checkpoints:type_name -> floatilla.v2.Checkpoint
+	12, // 19: floatilla.v2.GetWorkItemResponse.review_cycles:type_name -> floatilla.v2.ReviewCycle
+	50, // 20: floatilla.v2.GetWorkItemResponse.pending_round:type_name -> floatilla.v2.RefinerRound
+	51, // 21: floatilla.v2.RunSummary.manifest:type_name -> floatilla.v2.RunManifest
+	52, // 22: floatilla.v2.RunSummary.result:type_name -> floatilla.v2.AgentResult
+	2,  // 23: floatilla.v2.RunSummary.state:type_name -> floatilla.v2.RunState
+	43, // 24: floatilla.v2.RunSummary.started_at:type_name -> google.protobuf.Timestamp
+	43, // 25: floatilla.v2.RunSummary.ended_at:type_name -> google.protobuf.Timestamp
+	53, // 26: floatilla.v2.RunSummary.failure_reason:type_name -> floatilla.v2.FailureReason
+	44, // 27: floatilla.v2.RunSummary.usage:type_name -> floatilla.v2.Usage
+	54, // 28: floatilla.v2.ReviewCycle.review:type_name -> floatilla.v2.ReviewerResult
+	55, // 29: floatilla.v2.ReviewCycle.deferred:type_name -> floatilla.v2.DeferredFinding
+	43, // 30: floatilla.v2.WatchEventsRequest.since:type_name -> google.protobuf.Timestamp
+	48, // 31: floatilla.v2.WatchEventsResponse.event:type_name -> floatilla.v2.Event
+	5,  // 32: floatilla.v2.WatchEventsResponse.work_item:type_name -> floatilla.v2.WorkItem
+	15, // 33: floatilla.v2.WatchEventsResponse.heartbeat:type_name -> floatilla.v2.WatchHeartbeat
+	43, // 34: floatilla.v2.WatchHeartbeat.at:type_name -> google.protobuf.Timestamp
+	56, // 35: floatilla.v2.GetTranscriptResponse.entries:type_name -> floatilla.v2.TranscriptEntry
+	22, // 36: floatilla.v2.GetStackStatusResponse.services:type_name -> floatilla.v2.ServiceHealth
+	44, // 37: floatilla.v2.GetStackStatusResponse.usage:type_name -> floatilla.v2.Usage
+	43, // 38: floatilla.v2.GetStackStatusResponse.usage_window_start:type_name -> google.protobuf.Timestamp
+	25, // 39: floatilla.v2.SearchTicketsResponse.tickets:type_name -> floatilla.v2.TicketSummary
+	41, // 40: floatilla.v2.TicketSummary.ref:type_name -> floatilla.v2.TicketRef
+	27, // 41: floatilla.v2.AnswerPromptRequest.answers:type_name -> floatilla.v2.PromptAnswer
+	46, // 42: floatilla.v2.GetPrActionsRequest.pull_request:type_name -> floatilla.v2.PullRequestRef
+	42, // 43: floatilla.v2.GetPrActionsResponse.current_stage:type_name -> floatilla.v2.Stage
+	31, // 44: floatilla.v2.GetPrActionsResponse.options:type_name -> floatilla.v2.PrActionOption
+	57, // 45: floatilla.v2.PrActionOption.action:type_name -> floatilla.v2.PrActionKind
+	58, // 46: floatilla.v2.PrActionRequest.action:type_name -> floatilla.v2.CliPrAction
+	59, // 47: floatilla.v2.HandoffRequest.handoff:type_name -> floatilla.v2.CliHandoff
+	60, // 48: floatilla.v2.ListControlsResponse.settings:type_name -> floatilla.v2.ControlSetting
+	60, // 49: floatilla.v2.SetControlRequest.setting:type_name -> floatilla.v2.ControlSetting
+	60, // 50: floatilla.v2.SetControlResponse.setting:type_name -> floatilla.v2.ControlSetting
+	3,  // 51: floatilla.v2.GatewayService.Dispatch:input_type -> floatilla.v2.DispatchRequest
+	7,  // 52: floatilla.v2.GatewayService.ListWorkItems:input_type -> floatilla.v2.ListWorkItemsRequest
+	9,  // 53: floatilla.v2.GatewayService.GetWorkItem:input_type -> floatilla.v2.GetWorkItemRequest
+	13, // 54: floatilla.v2.GatewayService.WatchEvents:input_type -> floatilla.v2.WatchEventsRequest
+	16, // 55: floatilla.v2.GatewayService.StopRun:input_type -> floatilla.v2.StopRunRequest
+	20, // 56: floatilla.v2.GatewayService.GetStackStatus:input_type -> floatilla.v2.GetStackStatusRequest
+	23, // 57: floatilla.v2.GatewayService.SearchTickets:input_type -> floatilla.v2.SearchTicketsRequest
+	18, // 58: floatilla.v2.GatewayService.GetTranscript:input_type -> floatilla.v2.GetTranscriptRequest
+	26, // 59: floatilla.v2.GatewayService.AnswerPrompt:input_type -> floatilla.v2.AnswerPromptRequest
+	29, // 60: floatilla.v2.GatewayService.GetPrActions:input_type -> floatilla.v2.GetPrActionsRequest
+	32, // 61: floatilla.v2.GatewayService.PrAction:input_type -> floatilla.v2.PrActionRequest
+	34, // 62: floatilla.v2.GatewayService.Handoff:input_type -> floatilla.v2.HandoffRequest
+	36, // 63: floatilla.v2.GatewayService.ListControls:input_type -> floatilla.v2.ListControlsRequest
+	38, // 64: floatilla.v2.GatewayService.SetControl:input_type -> floatilla.v2.SetControlRequest
+	4,  // 65: floatilla.v2.GatewayService.Dispatch:output_type -> floatilla.v2.DispatchResponse
+	8,  // 66: floatilla.v2.GatewayService.ListWorkItems:output_type -> floatilla.v2.ListWorkItemsResponse
+	10, // 67: floatilla.v2.GatewayService.GetWorkItem:output_type -> floatilla.v2.GetWorkItemResponse
+	14, // 68: floatilla.v2.GatewayService.WatchEvents:output_type -> floatilla.v2.WatchEventsResponse
+	17, // 69: floatilla.v2.GatewayService.StopRun:output_type -> floatilla.v2.StopRunResponse
+	21, // 70: floatilla.v2.GatewayService.GetStackStatus:output_type -> floatilla.v2.GetStackStatusResponse
+	24, // 71: floatilla.v2.GatewayService.SearchTickets:output_type -> floatilla.v2.SearchTicketsResponse
+	19, // 72: floatilla.v2.GatewayService.GetTranscript:output_type -> floatilla.v2.GetTranscriptResponse
+	28, // 73: floatilla.v2.GatewayService.AnswerPrompt:output_type -> floatilla.v2.AnswerPromptResponse
+	30, // 74: floatilla.v2.GatewayService.GetPrActions:output_type -> floatilla.v2.GetPrActionsResponse
+	33, // 75: floatilla.v2.GatewayService.PrAction:output_type -> floatilla.v2.PrActionResponse
+	35, // 76: floatilla.v2.GatewayService.Handoff:output_type -> floatilla.v2.HandoffResponse
+	37, // 77: floatilla.v2.GatewayService.ListControls:output_type -> floatilla.v2.ListControlsResponse
+	39, // 78: floatilla.v2.GatewayService.SetControl:output_type -> floatilla.v2.SetControlResponse
+	65, // [65:79] is the sub-list for method output_type
+	51, // [51:65] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_floatilla_v2_gateway_proto_init() }
@@ -2192,13 +2997,18 @@ func file_floatilla_v2_gateway_proto_init() {
 	file_floatilla_v2_event_proto_init()
 	file_floatilla_v2_result_proto_init()
 	file_floatilla_v2_run_proto_init()
+	file_floatilla_v2_gateway_proto_msgTypes[11].OneofWrappers = []any{
+		(*WatchEventsResponse_Event)(nil),
+		(*WatchEventsResponse_WorkItem)(nil),
+		(*WatchEventsResponse_Heartbeat)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_floatilla_v2_gateway_proto_rawDesc), len(file_floatilla_v2_gateway_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   32,
+			NumEnums:      3,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

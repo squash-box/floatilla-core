@@ -22,11 +22,20 @@ message AgentResult {
 // story-readiness: is the ticket ready against the definition of ready?
 message ReadinessResult {
   ReadinessVerdict verdict = 1;
-  // IDs of the definition-of-ready criteria the ticket failed
-  // (DefinitionOfReady.criteria[].id). Empty when ready.
-  repeated string failed_criteria = 2;
+  // Deprecated: use failed, which carries a reason per criterion. Writers
+  // fill both until consumers move over.
+  repeated string failed_criteria = 2 [deprecated = true];
   // Short explanation for the human.
   string notes = 3;
+  // The definition-of-ready criteria the ticket failed, each with a reason.
+  // Empty when ready.
+  repeated FailedCriterion failed = 4;
+}
+
+message FailedCriterion {
+  // DefinitionOfReady.criteria[].id.
+  string id = 1;
+  string reason = 2;
 }
 
 enum ReadinessVerdict {
@@ -125,8 +134,11 @@ message Finding {
   // For pattern findings: how many places show the same problem
   // (location points at one of them). 1 for a single finding.
   int32 occurrence_count = 7;
+  // For pattern findings: the other places, beyond location.
+  repeated Location additional_locations = 8;
 }
 
+// A review approves when no finding is BLOCKER or MAJOR.
 enum FindingSeverity {
   FINDING_SEVERITY_UNSPECIFIED = 0;
   FINDING_SEVERITY_BLOCKER = 1;
@@ -163,6 +175,9 @@ message CiFixerResult {
   string diagnosis = 2;
   // Head commit after its push; empty if it pushed nothing.
   string head_sha = 3;
+  // Test files the fix changed, relative to the repo root (for the "no
+  // test weakened" check).
+  repeated string test_files_touched = 4;
 }
 
 enum CiFixerOutcome {
