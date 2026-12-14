@@ -5,7 +5,8 @@
   "toolResult": {
     "callId": "toolu_01",
     "output": "# floatilla-core: run from the repo root.\n",
-    "truncated": true
+    "truncated": true,
+    "originalBytes": "2411724"
   },
   "redacted": true
 }

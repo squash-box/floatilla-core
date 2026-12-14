@@ -25,7 +25,8 @@
           "url": "https://plane.example/floatilla/browse/FLOAT-31/"
         },
         "repo": "squash-box/floatilla-core",
-        "notes": "Start with the Makefile."
+        "notes": "Start with the Makefile.",
+        "agentKind": "code-worker"
       }
     },
     "ruleId": "dispatch-to-code-worker",
@@ -76,7 +77,8 @@
     "timeout": "1800s",
     "context": {
       "maxBytes": "200000"
-    }
+    },
+    "git": "GIT_ACCESS_READ"
   },
   "context": {
     "ticket": {
@@ -113,7 +115,7 @@
             "floatilla"
           ]
         },
-        "ci": "CHECK_CONCLUSION_SUCCESS",
+        "ci": "CHECK_CONCLUSION_FAILURE",
         "openFindings": [
           {
             "id": "f1",
@@ -126,9 +128,25 @@
             "title": "fmt-check ignores generated code",
             "recommendation": "Run gofmt over gen/go as well.",
             "patch": "--- a/Makefile\n+++ b/Makefile\n@@\n-\tgofmt -l .\n+\tgofmt -l . gen/go\n",
-            "occurrenceCount": 1
+            "occurrenceCount": 2,
+            "additionalLocations": [
+              {
+                "path": "scripts/check.sh",
+                "startLine": 3,
+                "endLine": 3
+              }
+            ]
           }
-        ]
+        ],
+        "ciFailures": [
+          {
+            "workflowRunId": "49354506080",
+            "job": "build · test · lint · gofmt",
+            "logExcerpt": "--- FAIL: TestVersion (0.00s)\n    buildinfo_test.go:12: got v0.1.0-test, want v2.0.0-test\nFAIL\n",
+            "truncated": true
+          }
+        ],
+        "amendCycle": 1
       }
     ],
     "priorRuns": [
@@ -143,6 +161,12 @@
             "verdict": "READINESS_VERDICT_NOT_READY",
             "failedCriteria": [
               "testable-acceptance-criteria"
+            ],
+            "failed": [
+              {
+                "id": "testable-acceptance-criteria",
+                "reason": "\"CI is fast\" has no threshold to test against."
+              }
             ],
             "notes": "The acceptance criteria can't be checked as written."
           }
@@ -183,5 +207,11 @@
         "description": "Each criterion can be checked by a test or a demo."
       }
     ]
+  },
+  "workspace": {
+    "repo": "squash-box/floatilla-core",
+    "baseBranch": "main",
+    "baseSha": "79952f8e99ea3729a25b0239c8a8afc654d993fe",
+    "branch": "FLOAT-31/reset-v2-skeleton"
   }
 }

@@ -37,7 +37,14 @@
             "title": "fmt-check ignores generated code",
             "recommendation": "Run gofmt over gen/go as well.",
             "patch": "--- a/Makefile\n+++ b/Makefile\n@@\n-\tgofmt -l .\n+\tgofmt -l . gen/go\n",
-            "occurrenceCount": 1
+            "occurrenceCount": 2,
+            "additionalLocations": [
+              {
+                "path": "scripts/check.sh",
+                "startLine": 3,
+                "endLine": 3
+              }
+            ]
           }
         ],
         "reviewId": "2390117711"

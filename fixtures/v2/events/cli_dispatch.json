@@ -20,6 +20,7 @@
       "url": "https://plane.example/floatilla/browse/FLOAT-31/"
     },
     "repo": "squash-box/floatilla-core",
-    "notes": "Start with the Makefile."
+    "notes": "Start with the Makefile.",
+    "agentKind": "code-worker"
   }
 }

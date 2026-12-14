@@ -26,6 +26,12 @@
         "failedCriteria": [
           "testable-acceptance-criteria"
         ],
+        "failed": [
+          {
+            "id": "testable-acceptance-criteria",
+            "reason": "\"CI is fast\" has no threshold to test against."
+          }
+        ],
         "notes": "The acceptance criteria can't be checked as written."
       }
     },

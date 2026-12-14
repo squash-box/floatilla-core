@@ -23,8 +23,11 @@
     "result": {
       "ciFixer": {
         "outcome": "CI_FIXER_OUTCOME_FIXED",
-        "diagnosis": "gofmt failed on internal/buildinfo; formatted it.",
-        "headSha": "9b8a7c6d5e4f30211a2b3c4d5e6f708192a3b4c5"
+        "diagnosis": "TestVersion expected v2.0.0-test; updated the fixture string.",
+        "headSha": "9b8a7c6d5e4f30211a2b3c4d5e6f708192a3b4c5",
+        "testFilesTouched": [
+          "internal/buildinfo/buildinfo_test.go"
+        ]
       }
     },
     "summary": "Fixture for the ci-fixer result.",

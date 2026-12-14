@@ -155,19 +155,81 @@ func TestActionFixturesRoundTrip(t *testing.T) {
 	}
 }
 
+// Fixtures for messages that aren't a oneof variant, by path.
+var otherFixtures = map[string]func() proto.Message{
+	"run/run_request.json":                  func() proto.Message { return &v2.RunRequest{} },
+	"run/run_init.json":                     func() proto.Message { return &v2.RunInit{} },
+	"run/run_manifest.json":                 func() proto.Message { return &v2.RunManifest{} },
+	"run/run_heartbeat.json":                func() proto.Message { return &v2.RunHeartbeat{} },
+	"run/transcript_entry.note.json":        func() proto.Message { return &v2.TranscriptEntry{} },
+	"run/transcript_entry.message.json":     func() proto.Message { return &v2.TranscriptEntry{} },
+	"run/transcript_entry.tool_call.json":   func() proto.Message { return &v2.TranscriptEntry{} },
+	"run/transcript_entry.tool_result.json": func() proto.Message { return &v2.TranscriptEntry{} },
+	"control/control_setting.json":          func() proto.Message { return &v2.ControlSetting{} },
+}
+
 func TestRunAndControlFixturesRoundTrip(t *testing.T) {
-	cases := map[string]func() proto.Message{
-		"run/run_request.json":                  func() proto.Message { return &v2.RunRequest{} },
-		"run/run_init.json":                     func() proto.Message { return &v2.RunInit{} },
-		"run/run_manifest.json":                 func() proto.Message { return &v2.RunManifest{} },
-		"run/transcript_entry.note.json":        func() proto.Message { return &v2.TranscriptEntry{} },
-		"run/transcript_entry.message.json":     func() proto.Message { return &v2.TranscriptEntry{} },
-		"run/transcript_entry.tool_call.json":   func() proto.Message { return &v2.TranscriptEntry{} },
-		"run/transcript_entry.tool_result.json": func() proto.Message { return &v2.TranscriptEntry{} },
-		"control/control_setting.json":          func() proto.Message { return &v2.ControlSetting{} },
-	}
-	for name, mk := range cases {
+	for name, mk := range otherFixtures {
 		t.Run(name, func(t *testing.T) { roundTrip(t, filepath.Join(fixtures, name), mk()) })
+	}
+}
+
+// agentKindPattern is the shape of an agent kind: it is a bus subject
+// token, so no dots, wildcards or capitals.
+var agentKindPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// agentKindFields are the JSON names of fields that hold an agent kind
+// (AgentDefinition.kind is checked through the "definition" parent).
+var agentKindFields = map[string]bool{"agentKind": true, "targetAgentKind": true, "activeAgentKind": true}
+
+// Every agent kind in every fixture matches agentKindPattern.
+func TestAgentKindsAreSubjectTokens(t *testing.T) {
+	for _, bad := range []string{"", "Reviewer", "code.worker", "code_worker", "1st", "re*"} {
+		if agentKindPattern.MatchString(bad) {
+			t.Fatalf("pattern accepts %q", bad)
+		}
+	}
+	n := 0
+	var walk func(path string, parent string, v any)
+	walk = func(path, parent string, v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			for k, c := range v {
+				s, isString := c.(string)
+				if isString && (agentKindFields[k] || (parent == "definition" && k == "kind")) {
+					n++
+					if !agentKindPattern.MatchString(s) {
+						t.Errorf("%s: %s %q doesn't match %s", path, k, s, agentKindPattern)
+					}
+				}
+				walk(path, k, c)
+			}
+		case []any:
+			for _, c := range v {
+				walk(path, parent, c)
+			}
+		}
+	}
+	err := filepath.WalkDir(fixtures, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		var v any
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return err
+		}
+		walk(p, "", v)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n == 0 {
+		t.Fatal("no agent kinds found in the fixtures")
 	}
 }
 
@@ -184,10 +246,7 @@ func TestNoUncheckedFixtures(t *testing.T) {
 	for _, f := range oneofMessages(t, (&v2.ActionRequest{}).ProtoReflect().Descriptor(), "args") {
 		want["actions/"+string(f.Name())+".json"] = true
 	}
-	for _, n := range []string{"run/run_request.json", "run/run_init.json", "run/run_manifest.json",
-		"run/transcript_entry.note.json", "run/transcript_entry.message.json",
-		"run/transcript_entry.tool_call.json", "run/transcript_entry.tool_result.json",
-		"control/control_setting.json"} {
+	for n := range otherFixtures {
 		want[n] = true
 	}
 	var stray []string

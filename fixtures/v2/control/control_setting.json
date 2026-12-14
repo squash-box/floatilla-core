@@ -4,5 +4,6 @@
   "setBy": "floatilla",
   "setAt": "2026-12-14T19:00:00Z",
   "reason": "revert rate 3/10 over threshold 0.2",
-  "automatic": true
+  "automatic": true,
+  "repo": "squash-box/floatilla-core"
 }

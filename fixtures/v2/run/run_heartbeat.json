@@ -1,0 +1,8 @@
+{
+  "runId": "4c8bdd9cf332837836508360bcefd8b5",
+  "agentKind": "code-worker",
+  "env": "ENV_PROD",
+  "startedAt": "2026-12-14T18:00:05Z",
+  "lastBeat": "2026-12-14T18:12:35Z",
+  "phase": "tool:Bash"
+}

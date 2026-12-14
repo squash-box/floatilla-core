@@ -27,5 +27,7 @@
     "costEstimated": true
   },
   "transcriptRef": "runs/4c8bdd9cf332837836508360bcefd8b5/transcript.jsonl",
-  "toolRecordingRef": "runs/4c8bdd9cf332837836508360bcefd8b5/tools.jsonl"
+  "toolRecordingRef": "runs/4c8bdd9cf332837836508360bcefd8b5/tools.jsonl",
+  "redactionCount": 2,
+  "replayable": true
 }
