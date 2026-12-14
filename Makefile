@@ -22,7 +22,8 @@ fmt: ## rewrite Go files with gofmt
 fmt-check: ## fail if any Go file needs gofmt
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
-generate: ## regenerate gen/go from proto/ (overwrites in place)
+generate: ## regenerate gen/go from proto/ (clears gen/go/floatilla first)
+	rm -rf gen/go/floatilla
 	$(BUF) generate
 
 check-generated: generate ## fail if gen/go is out of date with proto/
