@@ -265,17 +265,33 @@ trailer saying what breaks and who agreed:
 Contract-Breaking: WorkItem.pull_requests retyped; agreed by core, agents, cli
 ```
 
-`scripts/buf-breaking.sh` still prints the breaking changes, then passes
-only if such a trailer is in the commits being introduced:
+The trailer must be in a commit that lands on main. If the PR is
+squash-merged, put it in the squash commit's message (the PR body, when
+GitHub builds the message from it), not only in a branch commit.
 
-- on a branch push, a pull request or a local run: the commits not on main
-  (`origin/main..HEAD`);
-- on a push to main: the pushed commits (`<github.event.before>..HEAD`,
-  passed in by CI as `CONTRACT_BREAKING_BEFORE`; `HEAD~1..HEAD` when
-  `before` is all zeros).
+`scripts/buf-breaking.sh` compares against the latest `gen/go/v*` tag,
+ignoring prereleases (tags with a `-` suffix). When that comparison finds
+breaking changes, it prints them and then passes in two cases:
 
-So a trailer lets through the change it travels with and nothing later:
-once it is on main, the next push has to carry its own. The comparison is
-against the latest `gen/go/v*` tag, ignoring prereleases (tags with a `-`
-suffix). The next tag must bump the minor version and repeat the note in
-its message. From v1.0.0 the trailer is ignored.
+1. **An agreed break.** A `Contract-Breaking` trailer is in the commits
+   being introduced (before v1.0.0 only; from v1.0.0 the trailer is
+   ignored).
+2. **A break already on main.** The change breaks nothing against the base
+   it is introduced onto, so the breaks against the tag were agreed and
+   merged earlier. The script says the next tag still needs cutting.
+   Nobody needs to copy the trailer onto later changes.
+
+"Being introduced" and "the base" are:
+
+- on a branch push, a pull request or a local run: the merge base with
+  main (`origin/main`, else `main`), and the commits after it;
+- on a push to main: the commit before the push (`github.event.before`,
+  passed in by CI as `CONTRACT_BREAKING_BEFORE`; `HEAD~1` when it is all
+  zeros), and the pushed commits.
+
+If that base isn't in the clone (a force-push, a shallow checkout, or no
+`main` ref), the script fails with a message saying so rather than
+guessing.
+
+After an agreed break merges, cut the next tag promptly: bump the minor
+version and repeat the trailer's note in the tag message.
