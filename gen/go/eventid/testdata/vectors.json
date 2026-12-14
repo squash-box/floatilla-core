@@ -86,5 +86,21 @@
     "revision": "2026-12-14T18:00:15.500Z",
     "change": "issue.updated",
     "id": "0a1fda4c5aafd23bdf35834f9d0ac043"
+  },
+  {
+    "name": "check suite, first attempt",
+    "source": "github",
+    "entity": "github:squash-box/floatilla-core",
+    "revision": "check_suite:31415926535:1",
+    "change": "check_suite.completed",
+    "id": "9776cd559108c195c2de725d00f2800b"
+  },
+  {
+    "name": "check suite re-run gets a new ID",
+    "source": "github",
+    "entity": "github:squash-box/floatilla-core",
+    "revision": "check_suite:31415926535:2",
+    "change": "check_suite.completed",
+    "id": "3d3e28a7e6a37ea878a565d614868f07"
   }
 ]

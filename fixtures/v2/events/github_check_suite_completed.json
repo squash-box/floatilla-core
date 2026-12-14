@@ -1,5 +1,5 @@
 {
-  "id": "59699305c1a79b70f9e86bbeed02dff3",
+  "id": "3d3e28a7e6a37ea878a565d614868f07",
   "source": "github",
   "type": "check_suite.completed",
   "subject": "github:squash-box/floatilla-core",
@@ -29,6 +29,7 @@
     ],
     "failedWorkflowRunIds": [
       "49354506080"
-    ]
+    ],
+    "attempt": 2
   }
 }

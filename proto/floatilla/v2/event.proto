@@ -173,6 +173,10 @@ message GithubCheckSuiteCompleted {
   repeated PullRequestRef pull_requests = 7;
   // Failed workflow runs, for rerun_failed_jobs and the ci-fixer's logs.
   repeated int64 failed_workflow_run_ids = 8;
+  // The workflow run's run_attempt: 1, then 2, 3, ... for each re-run. A
+  // re-run keeps the check suite ID, so this is part of the event ID. 1 for
+  // a suite not run by a workflow.
+  int32 attempt = 9;
 }
 
 message GithubMergeQueueEntry {
@@ -204,6 +208,9 @@ message GithubSmokeRequested {
   string workflow = 2;
   int64 workflow_run_id = 3;
   string ref = 4;
+  // The workflow run's run_attempt: 1, then 2, 3, ... for each re-run. Part
+  // of the event ID.
+  int32 attempt = 5;
 }
 
 // --- Plane ---

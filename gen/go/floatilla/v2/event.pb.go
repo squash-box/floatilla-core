@@ -1451,8 +1451,12 @@ type GithubCheckSuiteCompleted struct {
 	PullRequests []*PullRequestRef `protobuf:"bytes,7,rep,name=pull_requests,json=pullRequests,proto3" json:"pull_requests,omitempty"`
 	// Failed workflow runs, for rerun_failed_jobs and the ci-fixer's logs.
 	FailedWorkflowRunIds []int64 `protobuf:"varint,8,rep,packed,name=failed_workflow_run_ids,json=failedWorkflowRunIds,proto3" json:"failed_workflow_run_ids,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The workflow run's run_attempt: 1, then 2, 3, ... for each re-run. A
+	// re-run keeps the check suite ID, so this is part of the event ID. 1 for
+	// a suite not run by a workflow.
+	Attempt       int32 `protobuf:"varint,9,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GithubCheckSuiteCompleted) Reset() {
@@ -1539,6 +1543,13 @@ func (x *GithubCheckSuiteCompleted) GetFailedWorkflowRunIds() []int64 {
 		return x.FailedWorkflowRunIds
 	}
 	return nil
+}
+
+func (x *GithubCheckSuiteCompleted) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
 }
 
 type GithubMergeQueueEntry struct {
@@ -1630,6 +1641,9 @@ type GithubSmokeRequested struct {
 	Workflow      string `protobuf:"bytes,2,opt,name=workflow,proto3" json:"workflow,omitempty"`
 	WorkflowRunId int64  `protobuf:"varint,3,opt,name=workflow_run_id,json=workflowRunId,proto3" json:"workflow_run_id,omitempty"`
 	Ref           string `protobuf:"bytes,4,opt,name=ref,proto3" json:"ref,omitempty"`
+	// The workflow run's run_attempt: 1, then 2, 3, ... for each re-run. Part
+	// of the event ID.
+	Attempt       int32 `protobuf:"varint,5,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1690,6 +1704,13 @@ func (x *GithubSmokeRequested) GetRef() string {
 		return x.Ref
 	}
 	return ""
+}
+
+func (x *GithubSmokeRequested) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
 }
 
 type PlaneCommentCreated struct {
@@ -2842,7 +2863,7 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"\rreviewer_role\x18\x04 \x01(\x0e2\x1a.floatilla.v2.ReviewerRoleR\freviewerRole\x12\x1d\n" +
 	"\n" +
 	"commit_sha\x18\x05 \x01(\tR\tcommitSha\x12\x12\n" +
-	"\x04body\x18\x06 \x01(\tR\x04body:,\xca\xf3\x18(src.github.pull_request_review.submitted\"\x82\x03\n" +
+	"\x04body\x18\x06 \x01(\tR\x04body:,\xca\xf3\x18(src.github.pull_request_review.submitted\"\x9c\x03\n" +
 	"\x19GithubCheckSuiteCompleted\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12$\n" +
 	"\x0echeck_suite_id\x18\x02 \x01(\x03R\fcheckSuiteId\x12\x19\n" +
@@ -2854,19 +2875,21 @@ const file_floatilla_v2_event_proto_rawDesc = "" +
 	"conclusion\x12\x10\n" +
 	"\x03app\x18\x06 \x01(\tR\x03app\x12A\n" +
 	"\rpull_requests\x18\a \x03(\v2\x1c.floatilla.v2.PullRequestRefR\fpullRequests\x125\n" +
-	"\x17failed_workflow_run_ids\x18\b \x03(\x03R\x14failedWorkflowRunIds:$\xca\xf3\x18 src.github.check_suite.completed\"\xa7\x02\n" +
+	"\x17failed_workflow_run_ids\x18\b \x03(\x03R\x14failedWorkflowRunIds\x12\x18\n" +
+	"\aattempt\x18\t \x01(\x05R\aattempt:$\xca\xf3\x18 src.github.check_suite.completed\"\xa7\x02\n" +
 	"\x15GithubMergeQueueEntry\x12?\n" +
 	"\fpull_request\x18\x01 \x01(\v2\x1c.floatilla.v2.PullRequestRefR\vpullRequest\x123\n" +
 	"\x05state\x18\x02 \x01(\x0e2\x1d.floatilla.v2.MergeQueueStateR\x05state\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x19\n" +
 	"\bhead_sha\x18\x04 \x01(\tR\aheadSha\x12;\n" +
 	"\venqueued_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"enqueuedAt:(\xca\xf3\x18$src.github.merge_queue_entry.updated\"\xa0\x01\n" +
+	"enqueuedAt:(\xca\xf3\x18$src.github.merge_queue_entry.updated\"\xba\x01\n" +
 	"\x14GithubSmokeRequested\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x1a\n" +
 	"\bworkflow\x18\x02 \x01(\tR\bworkflow\x12&\n" +
 	"\x0fworkflow_run_id\x18\x03 \x01(\x03R\rworkflowRunId\x12\x10\n" +
-	"\x03ref\x18\x04 \x01(\tR\x03ref:\x1e\xca\xf3\x18\x1asrc.github.smoke.requested\"\xed\x01\n" +
+	"\x03ref\x18\x04 \x01(\tR\x03ref\x12\x18\n" +
+	"\aattempt\x18\x05 \x01(\x05R\aattempt:\x1e\xca\xf3\x18\x1asrc.github.smoke.requested\"\xed\x01\n" +
 	"\x13PlaneCommentCreated\x12/\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x17.floatilla.v2.TicketRefR\x06ticket\x12\x1d\n" +
 	"\n" +

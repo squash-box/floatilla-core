@@ -28,6 +28,18 @@ func prEntity(pr *v2.PullRequestRef) string {
 
 func ticketEntity(t *v2.TicketRef) string { return "plane:" + t.GetKey() }
 
+// GitHub names are case-insensitive, so mixed case gives the same entity
+// (and so the same ID) as lowercase. The smoke fixture uses mixed case too.
+func TestGithubEntitiesAreLowercase(t *testing.T) {
+	if got := repoEntity("Squash-Box/Floatilla-Core"); got != "github:squash-box/floatilla-core" {
+		t.Errorf("repoEntity = %q", got)
+	}
+	pr := &v2.PullRequestRef{Repo: "Squash-Box/Floatilla-Core", Number: 42}
+	if got := prEntity(pr); got != "github:squash-box/floatilla-core#42" {
+		t.Errorf("prEntity = %q", got)
+	}
+}
+
 func ts(t *timestamppb.Timestamp) string { return eventid.Timestamp(t.AsTime()) }
 
 // enumName is an enum value's full name, as protojson writes it:
@@ -57,13 +69,13 @@ func eventEntityRevision(ev *v2.Event) (entity, revision string, err error) {
 		return prEntity(r.GetPullRequest()), fmt.Sprintf("review:%d", r.GetReviewId()), nil
 	case *v2.Event_GithubCheckSuiteCompleted:
 		c := p.GithubCheckSuiteCompleted
-		return repoEntity(c.GetRepo()), fmt.Sprintf("check_suite:%d", c.GetCheckSuiteId()), nil
+		return repoEntity(c.GetRepo()), fmt.Sprintf("check_suite:%d:%d", c.GetCheckSuiteId(), c.GetAttempt()), nil
 	case *v2.Event_GithubMergeQueueEntry:
 		m := p.GithubMergeQueueEntry
 		return prEntity(m.GetPullRequest()), enumName(m.GetState()) + ":" + ts(m.GetEnqueuedAt()), nil
 	case *v2.Event_GithubSmokeRequested:
 		s := p.GithubSmokeRequested
-		return repoEntity(s.GetRepo()), fmt.Sprintf("workflow_run:%d", s.GetWorkflowRunId()), nil
+		return repoEntity(s.GetRepo()), fmt.Sprintf("workflow_run:%d:%d", s.GetWorkflowRunId(), s.GetAttempt()), nil
 	case *v2.Event_PlaneCommentCreated:
 		c := p.PlaneCommentCreated
 		return ticketEntity(c.GetTicket()), "comment:" + c.GetCommentId(), nil

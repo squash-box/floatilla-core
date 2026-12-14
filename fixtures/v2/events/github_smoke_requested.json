@@ -1,5 +1,5 @@
 {
-  "id": "81dc31f5ccc80e0c101bd46db509325a",
+  "id": "f252aadbdb418141fb11d1d34db91d44",
   "source": "github",
   "type": "smoke.requested",
   "subject": "github:squash-box/floatilla-smoke",
@@ -14,9 +14,10 @@
   "deployment": "local-squashtop",
   "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
   "githubSmokeRequested": {
-    "repo": "squash-box/floatilla-smoke",
+    "repo": "Squash-Box/Floatilla-Smoke",
     "workflow": ".github/workflows/smoke.yml",
     "workflowRunId": "49360000001",
-    "ref": "main"
+    "ref": "main",
+    "attempt": 1
   }
 }
