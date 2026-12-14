@@ -15,11 +15,16 @@ The v1 proof of concept is preserved under the `poc-final` tag.
 
 ## Develop
 
-Requires Go (version in `go.mod`).
+Requires Go (version in `go.mod`). buf and the protoc plugins run through
+`go tool` (pinned in `tools/`), so nothing else needs installing.
 
 ```sh
-make check   # gofmt, vet, build and test: the same as CI
+make help       # list the targets
+make generate   # regenerate gen/go from proto/
+make check      # gofmt, generated code, buf lint/breaking, vet, build, test: the same as CI
 ```
+
+The contract and how to change it: `docs/contract.md`.
 
 ## License
 
