@@ -1,0 +1,3 @@
+# The reviewer never amends; a separate amender applies batched findings
+
+The reviewer has no implementation context and never pushes code, so every change is reviewed by an agent that didn't write it. To avoid endless one-item-at-a-time cycles, the reviewer reports every finding it can in one pass. Its result is structured, with pattern findings that cover all occurrences. A separate `amender` agent kind applies each batch, and is scored on revisions needed to reach approval. The cycle cap is configurable. The reviewer defaults to Claude, because the user's experience is that Codex reviews are weaker. Its independence comes from the fresh context, not from a different provider.

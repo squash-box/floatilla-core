@@ -1,0 +1,3 @@
+# v1 is local only, polls GitHub, and runs on a Claude subscription
+
+v1 runs in Docker Compose on the developer's machine, with the same images and config shape as a future cloud deployment. A laptop has no public URL, so sources poll as often as possible, using conditional requests (ETag; a 304 doesn't count against the rate limit) instead of webhooks. Runs use the developer's Claude subscription through a `setup-token` OAuth token injected by the sidecar. Concurrency is capped at 4, because subscription rate limits are shared with the developer's interactive use, and costs are recorded as estimates. This is personal, local use; check Anthropic's terms before any multi-user deployment.

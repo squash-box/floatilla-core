@@ -1,0 +1,3 @@
+# Every commit passes CI before review; a ci-fixer repairs red builds
+
+The reviewer only ever reviews a PR head whose CI is green. When CI fails on a PR that floatilla wrote or adopted, the failing jobs are re-run once (to rule out flaky tests). If CI is still red, a dedicated `ci-fixer` agent receives the logs, diff and ticket, and pushes a fix. Its attempts are capped, after which the item is marked stalled. The same gate applies after every amender push: push → CI → (ci-fixer) → reviewer. This keeps reviews focused on design and correctness rather than broken builds. Giving CI repair its own agent kind lets it be scored separately, for example on going green without weakening tests.
