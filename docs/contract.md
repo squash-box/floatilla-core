@@ -29,10 +29,10 @@ results.
   module, ADR-0014), package `floatillav2`, plus the Connect client and
   handler in `floatillav2connect`. Tags are `gen/go/v0.x.y`.
 - **TypeScript:** published to GitHub Packages (FLOAT-33).
-- `make generate` runs `buf generate` and overwrites files in place. It does
-  not delete anything: if you remove or rename a `.proto` file, delete its
-  generated `.pb.go` file yourself. CI fails if `gen/go` doesn't match
-  `proto/`.
+- `make generate` clears `gen/go/floatilla` and runs `buf generate`, so the
+  output of a removed or renamed `.proto` file goes too. The hand-written
+  `gen/go/eventid` and `gen/go/go.mod` are outside it. CI fails if `gen/go`
+  doesn't match `proto/`, orphaned files included.
 
 ## Subject grammar
 
@@ -63,8 +63,11 @@ the grammar, or repeats another type's subject.
 - Lab and shadow traffic gets a `lab.` prefix, for example
   `lab.agent.reviewer.completed`. Templates never include it. Sources never
   consume `lab.`.
-- `Event.type` is the subject without its first token, with placeholders
-  filled: `pull_request.opened`, `reviewer.completed`, `action.completed`.
+- `Event.type` is the payload's subject with placeholders filled and the
+  stream prefix dropped: `src.<source>.` on SRC (`pull_request.opened`,
+  `action.completed`), `agent.` on AGENT (`reviewer.completed`). A test
+  checks every fixture's type against its payload's subject, and its source
+  against the subject's `<source>`.
 - `mint_token` is request/reply on the sidecar's run-scoped inbox and is
   never published to a stream, so it has no bus subject.
 
@@ -86,26 +89,86 @@ id = lowercase hex of the first 16 bytes of SHA-256(input)   (32 characters)
 
 - `source` and `change` must be non-empty. `entity` and `revision` may be
   empty. Every field must be valid UTF-8.
-- Fields are hashed exactly as given, so normalise them first: timestamps
-  as RFC 3339 in UTC with no fractional seconds, SHAs in lowercase.
+- Fields are hashed exactly as given, so normalise them first:
+  - **Times** in the protobuf JSON form of a Timestamp: RFC 3339 in UTC
+    with `Z`, and fractional seconds in 0, 3, 6 or 9 digits, the fewest
+    that hold the value (`2026-12-14T18:00:15Z`,
+    `2026-12-14T18:00:15.120Z`). This is what protojson and the TypeScript
+    protobuf runtime write for a Timestamp; Go: `eventid.Timestamp`. The
+    fraction is kept so two changes in one second don't share an ID.
+  - **SHAs** in lowercase hex. **Numbers** in decimal. **Enum values** by
+    their full name, as protojson writes them (`STAGE_REVIEW`).
+  - **GitHub owner and repo** in lowercase (GitHub treats them
+    case-insensitively).
 - Go: `github.com/squash-box/floatilla-core/gen/go/eventid`. Shared test
   vectors: `gen/go/eventid/testdata/vectors.json`. The TypeScript runner
   must pass the same vectors.
 
-**Inputs by kind:**
+**Entity forms.** The entity is also `Event.subject`.
 
-| ID for | source | entity | revision | change |
+| Form | For |
+| --- | --- |
+| `github:<owner>/<repo>` | A repo: check suites, smoke runs, repo-level actions |
+| `github:<owner>/<repo>#<n>` | A pull request |
+| `plane:<KEY>` | A Plane work item, for example `plane:FLOAT-31` |
+| `schedule:<name>` | A configured schedule |
+| `run:<run_id>` | An agent run |
+| `action:<action_id>` | An action's outcome |
+| `agent_kind:<kind>` | An agent kind (divergence) |
+| the correlation | A work item (stall), which is `plane:<KEY>` or, for an unlinked PR, `github:<owner>/<repo>#<n>` |
+
+**Event IDs.** For every event, `source` is `Event.source` and `change` is
+`Event.type`. Entity and revision come from the payload:
+
+| Payload | entity | revision |
+| --- | --- | --- |
+| `github_pull_request_opened` | `github:o/r#n` | head SHA |
+| `github_pull_request_synchronized` | `github:o/r#n` | head SHA (after the push) |
+| `github_pull_request_ready_for_review` | `github:o/r#n` | head SHA |
+| `github_pull_request_closed` | `github:o/r#n` | `closed:<closed_at>` (`Event.occurred_at` is the PR's `closed_at`) |
+| `github_review_submitted` | `github:o/r#n` | `review:<review_id>` |
+| `github_check_suite_completed` | `github:o/r` | `check_suite:<check_suite_id>` |
+| `github_merge_queue_entry` | `github:o/r#n` | `<state>:<enqueued_at>`, for example `MERGE_QUEUE_STATE_DEQUEUED:2026-12-14T18:30:00.250Z` |
+| `github_smoke_requested` | `github:o/r` | `workflow_run:<workflow_run_id>` |
+| `plane_comment_created` | `plane:<KEY>` | `comment:<comment_id>` |
+| `plane_issue_updated` | `plane:<KEY>` | `revision` (Plane `updated_at`, normalised) |
+| `cli_dispatch` | `plane:<KEY>` | `request:<request_id>` |
+| `cli_handoff` | `plane:<KEY>` | `request:<request_id>` |
+| `cli_pr_action` | `github:o/r#n` | `request:<request_id>` |
+| `schedule_tick` | `schedule:<name>` | `<slot>` |
+| `work_item_stalled` | the correlation | `<stage>:<since>`, for example `STAGE_REVIEW:2026-12-14T10:00:00Z` |
+| `divergence_detected` | `agent_kind:<kind>` | `<agent_version>:<metric>:<YYYY-MM-DD>` (UTC date of `occurred_at`: one alert per version, metric and day) |
+| `agent_started`, `agent_completed`, `agent_failed` | `run:<run_id>` | empty |
+| `agent_progress` | `run:<run_id>` | `checkpoint:<id>` if it carries a posted checkpoint (non-empty `id`), else `progress:<seq>` |
+| `action_completed`, `action_failed` | `action:<action_id>` | empty |
+
+A check suite is one event for the repo, whatever the number of PRs (zero,
+one or several); `pull_requests` lists them, and rules fan out from there.
+Its `correlation_id` is the work item when its PRs belong to exactly one,
+and otherwise the subject.
+
+**Action and run IDs.**
+
+| ID | source | entity | revision | change |
 | --- | --- | --- | --- | --- |
-| GitHub PR event | `github` | `github:<owner>/<repo>#<n>` | head SHA | `pull_request.opened` etc. |
-| GitHub review | `github` | `github:<owner>/<repo>#<n>` | `review:<review_id>` | `pull_request_review.submitted` |
-| GitHub check suite | `github` | `github:<owner>/<repo>#<n>` | `check_suite:<id>` | `check_suite.completed` |
-| Plane comment | `plane` | `plane:<KEY>` | `comment:<comment_id>` | `comment.created` |
-| Plane issue update | `plane` | `plane:<KEY>` | Plane `updated_at` | `issue.updated` |
-| CLI request | `cli` | `plane:<KEY>` or `github:<owner>/<repo>#<n>` | a request token from the gateway | `dispatch.requested` etc. |
-| Schedule tick | `schedule` | `schedule:<name>` | slot time | `tick.fired` |
-| Agent event | `agent` | `run:<run_id>` | progress: `checkpoint:<id>` if it carries a checkpoint, else `progress:<seq>` (the sidecar's counter); other verbs: empty | `<kind>.started` etc. |
-| Action | `actions` | the target entity | the daemon's idempotency key, or `<run_id>:<seq>` from a run | `github.enqueue_merge` etc. |
-| Run | `floatilla` | the correlation | the daemon's idempotency key | `run` |
+| `ActionRequest.action_id` | `actions` | the target: `github:o/r#n` for comment, review, update_pull_request and enqueue_merge; `github:o/r` for open_pull_request, rerun_failed_jobs and create_check_run; `plane:<KEY>` of `ticket` (`parent` for create_subissue) for Plane actions | `idempotency_key` | the verb: the args type's subject without `actions.`, for example `github.enqueue_merge` |
+| `RunRequest.run_id` | `floatilla` | `correlation_id` | `idempotency_key` | `run` |
+
+`ActionRequest.idempotency_key` is the daemon's idempotency key for a rule,
+`<run_id>:<seq>` (the sidecar's counter) for a run, and the gateway's
+request ID for a human.
+
+`internal/contract/ids_test.go` is the executable form of these tables: it
+derives every fixture's inputs from the message alone and recomputes its
+ID.
+
+**Known limits.** A PR's opened, synchronize and ready_for_review events
+are keyed by head SHA, so the same event on the same SHA twice (ready,
+back to draft, ready again; or a force-push back to an earlier SHA) gets
+the same ID and the repeat is dropped as a duplicate. Reconcile sees the
+PR's current state, so nothing stays wrong, but the repeat doesn't trigger
+rules again. Closing is keyed by `closed_at`, so close, reopen, close
+gives two events.
 
 ## Conventions
 
@@ -125,9 +188,22 @@ id = lowercase hex of the first 16 bytes of SHA-256(input)   (32 characters)
   `MAJOR`.
 - **Run heartbeat.** The sidecar writes a `RunHeartbeat` to the KV bucket
   `runs` under the key `<run_id>` on each beat; core's watchdog reads it.
-- **Control keys.** Tokens in `control` keys are escaped so a repo name with
-  dots stays one token: `_` becomes `_5F`, then `.` becomes `_2E`. Nobody
-  parses keys: `ControlSetting.repo` and `agent_kind` carry the scope.
+- **Control keys.** Owner and repo are lowercased. Tokens in `control` keys
+  are escaped so a repo name with dots stays one token: `_` becomes `_5F`,
+  then `.` becomes `_2E`. Nobody parses keys: `ControlSetting.repo` and
+  `agent_kind` carry the scope.
+- **Tracing.** Each root event (hop 0, no causation) starts a W3C trace.
+  Every event, action and run it causes carries that trace in
+  `traceparent`, with the causing step as the parent span. A correlation
+  can hold several traces: a new human or source event on a work item
+  starts a new one. `WorkItem.trace_id` is the trace of the item's latest
+  event.
+- **Action results.** `ACTION_STATUS_COMPLETED` is published on
+  `src.<source>.action.completed`; `FAILED`, `REFUSED` and
+  `PRECONDITION_FAILED` on `src.<source>.action.failed`, by the source that
+  executed (or refused) the action.
+- **Requester.** Exactly one of `rule_id`, `run_id` and `human_login` is
+  set (a oneof).
 - **Gateway errors.** Connect codes: `NotFound` for an unknown run, work
   item, PR or round; `FailedPrecondition` for `StopRun` on a finished run or
   `AnswerPrompt` on a round already answered; `InvalidArgument` for a
@@ -135,7 +211,8 @@ id = lowercase hex of the first 16 bytes of SHA-256(input)   (32 characters)
   error: `PrActionResponse.refused_reason` says why, and `GetPrActions`
   lists what is allowed before the user acts.
 - **Transcripts.** `GetTranscript` returns the entries so far for a run
-  still in progress, with `complete = false`.
+  still in progress, with `complete = false`. Page with `after_seq`
+  (entries with a greater seq); leave it unset to start at seq 0.
 - **Watching.** `WatchEvents` resumes from an opaque cursor, never from a
   time. `ListWorkItems` and `GetWorkItem` return a cursor too, for a
   gap-free list-then-watch. Heartbeats advance the cursor when nothing
@@ -161,8 +238,8 @@ these fixtures.
 ## Changing the contract
 
 1. Edit `proto/floatilla/v2/`. Only make additive changes: new fields, new
-   messages, new enum values, new RPCs. Never renumber, retype or remove a
-   field; mark it `deprecated` and `reserved` instead.
+   messages, new enum values, new RPCs. Never renumber or retype a field.
+   To remove one, delete it and `reserve` its number and name.
 2. Give any new payload or action type a `bus_subject` and a fixture.
 3. Run `make generate` and `make check`. `buf lint` and `buf breaking` (against
    the latest `gen/go/v*` tag) run in CI.
@@ -171,5 +248,15 @@ these fixtures.
    additions, and the patch version for documentation only). FLOAT-33 publishes
    the TypeScript package from the same tag.
 
-Until v1.0.0, a breaking change is possible if every desk agrees. It must
-still bump the minor version and be called out in the tag message.
+Until v1.0.0, a breaking change is possible if every desk agrees. CI's
+`buf breaking` would block it, so the commit that makes it carries a git
+trailer saying what breaks and who agreed:
+
+```
+Contract-Breaking: WorkItem.pull_requests retyped; agreed by core, agents, cli
+```
+
+`scripts/buf-breaking.sh` still prints the breaking changes, then passes
+while such a trailer is in the commits since the latest tag. The next tag
+must bump the minor version and repeat the note in its message. From
+v1.0.0 the trailer is ignored.
