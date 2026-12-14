@@ -1,7 +1,10 @@
 # floatilla-core: run from the repo root.
 GO_PKGS := ./...
 
-.PHONY: build test lint fmt fmt-check check
+.PHONY: help build test lint fmt fmt-check check
+
+help: ## list the targets
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 build: ## compile every package
 	go build $(GO_PKGS)
