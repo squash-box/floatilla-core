@@ -281,6 +281,43 @@ func TestEventTypeMatchesBusSubject(t *testing.T) {
 	}
 }
 
+// validateAttempt rejects a workflow run attempt below 1: GitHub's
+// run_attempt starts at 1, and the attempt is part of the event ID, so 0
+// means the source didn't fill it in.
+func validateAttempt(ev *v2.Event) error {
+	var attempt int32
+	switch p := ev.GetPayload().(type) {
+	case *v2.Event_GithubCheckSuiteCompleted:
+		attempt = p.GithubCheckSuiteCompleted.GetAttempt()
+	case *v2.Event_GithubSmokeRequested:
+		attempt = p.GithubSmokeRequested.GetAttempt()
+	default:
+		return nil
+	}
+	if attempt < 1 {
+		return fmt.Errorf("attempt is %d; it starts at 1", attempt)
+	}
+	return nil
+}
+
+func TestWorkflowAttemptsStartAtOne(t *testing.T) {
+	for _, bad := range []*v2.Event{
+		{Payload: &v2.Event_GithubCheckSuiteCompleted{GithubCheckSuiteCompleted: &v2.GithubCheckSuiteCompleted{}}},
+		{Payload: &v2.Event_GithubSmokeRequested{GithubSmokeRequested: &v2.GithubSmokeRequested{Attempt: -1}}},
+	} {
+		if validateAttempt(bad) == nil {
+			t.Errorf("accepted %v", bad.GetPayload())
+		}
+	}
+	for _, rel := range eventFixtures(t) {
+		ev := &v2.Event{}
+		load(t, rel, ev)
+		if err := validateAttempt(ev); err != nil {
+			t.Errorf("%s: %v", rel, err)
+		}
+	}
+}
+
 // Every allowed action in an agent definition names a declared action verb.
 func TestAllowedActionsAreDeclaredVerbs(t *testing.T) {
 	verbs := map[string]bool{}
